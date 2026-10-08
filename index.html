@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VOLUMATH — Complete Institutional Volumetric Platform</title>
+  <meta name="description" content="VOLUMATH: Piattaforma Volumetrica Istituzionale Totale — Dalton Market Profile, Order Flow Footprint Delta & Squeeze Sensor Cockpit."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='2' y='4' width='3.5' height='16' rx='1.5' fill='%2300f5c8'/><rect x='8' y='8' width='3.5' height='12' rx='1.5' fill='%2300f5c8'/><rect x='14' y='2' width='3.5' height='18' rx='1.5' fill='%2300f5c8'/></svg>"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body class="terminal-body-root">
+
+<!-- ═══════════ TOP TITANIUM WINDOW HEADER ═══════════ -->
+<header class="terminal-top-header">
+  <div class="top-header-left">
+    <div class="terminal-brand-logo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <rect x="2" y="4" width="3.5" height="16" rx="1.5" fill="#00f5c8"/>
+        <rect x="8" y="8" width="3.5" height="12" rx="1.5" fill="#00f5c8" opacity="0.8"/>
+        <rect x="14" y="2" width="3.5" height="18" rx="1.5" fill="#00f5c8" opacity="0.6"/>
+        <rect x="20" y="6" width="3.5" height="14" rx="1.5" fill="#00f5c8" opacity="0.4"/>
+      </svg>
+      <span class="terminal-brand-title">VOLUMATH INSTITUTIONAL COCKPIT <span class="version-tag">v5.0 DEFINITIVE</span></span>
+    </div>
+  </div>
+
+  <!-- Center Asset & Profile Selector -->
+  <div class="top-header-center">
+    <div class="symbol-profile-selector">
+      <select id="terminalAssetSelect" class="symbol-dropdown" title="Seleziona Asset">
+        <optgroup label="🏛️ CME FUTURES (MINI & MICRO)">
+          <option value="ES" selected>ES — S&P 500 E-mini</option>
+          <option value="MES">MES — S&P 500 Micro E-mini</option>
+          <option value="NQ">NQ — Nasdaq 100 E-mini</option>
+          <option value="MNQ">MNQ — Nasdaq 100 Micro E-mini</option>
+          <option value="YM">YM — Dow Jones 30 E-mini</option>
+          <option value="MYM">MYM — Dow Jones 30 Micro E-mini</option>
+          <option value="RTY">RTY — Russell 2000 E-mini</option>
+          <option value="M2K">M2K — Russell 2000 Micro E-mini</option>
+          <option value="GC">GC — Gold Futures (COMEX)</option>
+          <option value="MGC">MGC — Micro Gold Futures</option>
+          <option value="CL">CL — Crude Oil (NYMEX)</option>
+          <option value="MCL">MCL — Micro Crude Oil</option>
+          <option value="6E">6E — Euro FX Currency Futures</option>
+        </optgroup>
+        <optgroup label="📊 INDICI GLOBALI & CRYPTO">
+          <option value="BTCUSD">BTCUSD — Bitcoin Perpetual L2</option>
+          <option value="US500">US500 — S&P 500 Cash</option>
+          <option value="USTEC">USTEC — Nasdaq 100 Cash</option>
+          <option value="US30">US30 — Wall Street 30 Cash</option>
+          <option value="DE40">DE40 — Germany DAX 40</option>
+          <option value="EURUSD">EURUSD — Forex Spot</option>
+          <option value="XAUUSD">XAUUSD — Spot Gold</option>
+        </optgroup>
+      </select>
+      <span class="symbol-divider">|</span>
+      <select id="terminalTfSelect" class="symbol-dropdown tf-header-select" title="Seleziona Timeframe (M1 - Weekly)">
+        <option value="M1">M1 (1 Min)</option>
+        <option value="M5">M5 (5 Min)</option>
+        <option value="M15">M15 (15 Min)</option>
+        <option value="M30" selected>M30 (30 Min)</option>
+        <option value="H1">H1 (1 Ora)</option>
+        <option value="H4">H4 (4 Ore)</option>
+        <option value="D1">D1 (Daily)</option>
+        <option value="W1">W1 (Weekly)</option>
+      </select>
+      <span class="symbol-divider">|</span>
+      <span class="profile-info-label" id="profileTimeframeLabel">M30 Profile</span>
+      <span class="symbol-divider">|</span>
+      <span class="utc-clock-badge">LIVE UTC+0</span>
+      <span class="symbol-divider">|</span>
+      <span class="utc-clock-badge" id="sessionHeaderBadge" style="color:#00f5c8; border-color:rgba(0,245,200,0.3); background:rgba(0,245,200,0.06);" title="Sessione Giornaliera Attiva da Mezzanotte 00:00">SESSION: 00:00 LIVE</span>
+    </div>
+  </div>
+
+  <!-- Right Telemetry & Controls -->
+  <!-- Right Telemetry & Controls -->
+  <div class="top-header-right">
+    <div class="header-telemetry-pills">
+      <div class="telemetry-pill">
+        <span class="t-label">Price</span>
+        <span class="t-val price-val" id="topLivePrice">$4,711.25</span>
+      </div>
+      <div class="telemetry-pill">
+        <span class="t-label">VWAP</span>
+        <span class="t-val vwap-val" id="topLiveVwap">$4,709.25</span>
+      </div>
+      <div class="telemetry-pill">
+        <span class="t-label">Delta</span>
+        <span class="t-val delta-val positive" id="topLiveDelta">+1,240</span>
+      </div>
+    </div>
+
+    <!-- Data Feed Gateway Top-Right Controller -->
+    <div class="header-feed-control-wrap" id="headerFeedControlWrap">
+      <button class="header-conn-btn" id="headerFeedBtn" title="Gestore Connessione Feed Dati (Apri Pannello Controllo)">
+        <span class="conn-pulse-dot" id="headerFeedDot"></span>
+        <span class="conn-btn-text" id="headerFeedText">FEED: DISCONNESSO</span>
+        <span class="conn-btn-ping" id="headerFeedPing">--</span>
+      </button>
+
+      <button class="header-feed-power-btn disconnected" id="headerFeedPowerBtn" title="Attiva / Disconnetti Feed Istantaneamente">
+        <span class="power-icon">⚡</span>
+        <span class="power-txt" id="headerFeedPowerTxt">CONNETTI</span>
+      </button>
+
+      <button class="header-demo-toggle-btn" id="btnToggleDemoMode" title="Attiva / Disattiva Simulazione Demo per Test">
+        <span class="demo-txt" id="demoToggleTxt">🎮 DEMO: OFF</span>
+      </button>
+
+      <!-- Institutional Dropdown Flyout Panel -->
+      <div class="feed-flyout-panel" id="feedFlyoutPanel" style="display:none;">
+        <div class="ffp-header">
+          <div class="ffp-title-row">
+            <span class="ffp-title-icon">⚡</span>
+            <span class="ffp-title">LIVE DATA FEED CONTROLLER</span>
+          </div>
+          <button class="ffp-close" id="feedFlyoutClose" title="Chiudi">✕</button>
+        </div>
+
+        <div class="ffp-body">
+          <div class="ffp-status-box" id="ffpStatusBox">
+            <div class="ffp-status-top">
+              <span class="ffp-status-dot offline" id="ffpStatusDot"></span>
+              <span class="ffp-status-state offline" id="ffpStatusState">OFFLINE / DISCONNESSO</span>
+            </div>
+            <div class="ffp-status-note" id="ffpStatusNote">
+              Il feed live è disconnesso. Rithmic Trader Pro può operare liberamente senza blocchi di sessione.
+            </div>
+          </div>
+
+          <!-- Big Master 1-Click Toggle Button -->
+          <button class="ffp-master-toggle-btn connect-mode" id="ffpMasterToggleBtn">
+            <span class="fmt-icon">▶</span>
+            <span class="fmt-txt" id="ffpMasterToggleTxt">ATTIVA FEED CME RITHMIC</span>
+          </button>
+
+          <!-- Telemetry mini grid -->
+          <div class="ffp-metrics-grid">
+            <div class="ffp-m-item">
+              <span class="fm-lbl">PROVIDER</span>
+              <span class="fm-val" id="ffpProvVal">RITHMIC BULENOX</span>
+            </div>
+            <div class="ffp-m-item">
+              <span class="fm-lbl">ACCOUNT</span>
+              <span class="fm-val" id="ffpUserVal">BX07109</span>
+            </div>
+            <div class="ffp-m-item">
+              <span class="fm-lbl">LATENZA</span>
+              <span class="fm-val" id="ffpPingVal">--</span>
+            </div>
+            <div class="ffp-m-item">
+              <span class="fm-lbl">FLUSSO TPS</span>
+              <span class="fm-val" id="ffpTpsVal">0 TPS</span>
+            </div>
+          </div>
+
+          <div class="ffp-quick-tip">
+            💡 <em>Consiglio:</em> Disconnetti prima di aprire Rithmic Trader Pro per evitare il messaggio "ForcedLogout".
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guest Preview 15-Min Timer Badge (Visible only in Guest / Non-Subscribed mode) -->
+    <div class="guest-timer-badge" id="guestTimerBadge" style="display:none;" title="Modalità Ospite: Panorama limitato a 15 minuti di visualizzazione">
+      <span class="guest-timer-pulse" id="guestTimerPulse"></span>
+      <div class="guest-timer-content">
+        <span class="gtb-label">PANORAMA OSPITE</span>
+        <span class="gtb-time" id="guestCountdownTxt">15:00</span>
+      </div>
+      <button class="gtb-upgrade-btn" id="btnGuestUpgradeNow" title="Registrati ed Abbonati per rimuovere il limite di 15 minuti">SBLOCCA ★</button>
+      <button class="gtb-test-btn" id="btnGuestSimulateTimeout" title="Simula Scadenza 15m (Test Butta Fuori / Lockout)">⚡ Kickout</button>
+    </div>
+
+    <!-- User Identity & Subscription Pill -->
+    <button class="header-user-btn" id="userAuthBtn" title="Identificazione Utente & Abbonamento VoluMath">
+      <div class="user-avatar-mini" id="headerUserAvatar">BX</div>
+      <div class="user-meta-col">
+        <span class="user-name-txt" id="headerUserName">BX07109</span>
+        <span class="user-tier-tag" id="headerUserTier">BULENOX RITHMIC ★ PRO</span>
+      </div>
+    </button>
+
+    <!-- Window Quick Action Buttons -->
+    <div class="window-control-icons">
+      <button class="win-btn" id="btnLayoutCockpit" title="Attiva/Disattiva Cockpit Analitico Destro">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+      </button>
+      <button class="win-btn" id="btnFolder" title="Cartella Dati / Logs">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+      </button>
+      <button class="win-btn" id="btnFullscreen" title="Schermo Intero">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════ SUB-HEADER MENU BAR ═══════════ -->
+<nav class="terminal-sub-menu">
+  <div class="menu-items-group">
+    <div class="menu-item-dropdown">
+      <span class="menu-label">File ▾</span>
+      <div class="menu-dropdown-content">
+        <a href="#new-chart" onclick="return false;">Nuovo Workspace</a>
+        <a href="#export-data" onclick="return false;">Esporta CSV Ordini</a>
+        <a href="#reset-bridge" onclick="location.reload(); return false;">Riavvia Connessione</a>
+      </div>
+    </div>
+    <div class="menu-item-dropdown">
+      <span class="menu-label">Data ▾</span>
+      <div class="menu-dropdown-content">
+        <a href="#mt5-live" onclick="return false;">Flusso Ticks MT5</a>
+        <a href="#depth" onclick="return false;">Level 2 Book Depth</a>
+        <a href="#footprint-history" onclick="return false;">Footprint Archive</a>
+      </div>
+    </div>
+    <div class="menu-item-dropdown">
+      <span class="menu-label">Analysis ▾</span>
+      <div class="menu-dropdown-content">
+        <a href="#dalton" onclick="return false;">Dalton Auction Market Profile</a>
+        <a href="#absorption" onclick="return false;">Assorbimenti Istituzionali</a>
+        <a href="#squeeze" onclick="return false;">Squeeze Probability Engine</a>
+      </div>
+    </div>
+    <div class="menu-item-dropdown">
+      <span class="menu-label">Tabs ▾</span>
+      <div class="menu-dropdown-content">
+        <a href="#single" onclick="return false;">Singola Vista</a>
+        <a href="#dual" onclick="return false;">Doppio Monitor</a>
+      </div>
+    </div>
+    <div class="menu-item-dropdown active-indicator-menu">
+      <span class="menu-label active">Indicator ▾</span>
+      <div class="menu-dropdown-content">
+        <a href="#va" onclick="return false;">Value Area 70%</a>
+        <a href="#poc" onclick="return false;">Golden POC Beam</a>
+        <a href="#traps" onclick="return false;">Trapped Buyers / Sellers</a>
+      </div>
+    </div>
+    <div class="menu-item-dropdown">
+      <span class="menu-label">Engine ▾</span>
+      <div class="menu-dropdown-content">
+        <a href="#audit" onclick="return false;">Audit Delta Istituzionale</a>
+        <a href="#evr" onclick="return false;">EVR Effort vs Result</a>
+      </div>
+    </div>
+    <div class="menu-item-dropdown">
+      <span class="menu-label">Bridge ▾</span>
+      <div class="menu-dropdown-content">
+        <a href="#icmarkets" onclick="document.getElementById('connMgrBtn').click(); return false;">IC Markets SC-Demo</a>
+        <a href="#bridge-status" onclick="document.getElementById('connMgrBtn').click(); return false;">Porta TCP 8081 / WS 8888</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════ INDICATOR / FEATURE TAB STRIP ═══════════ -->
+<div class="indicator-tab-strip">
+  <div class="tabs-group-left">
+    <div class="ind-pill-tab active-pill" id="tabTpoDropdown" title="Selettore Modalità Grafico 3D">
+      <span class="ind-pill-text" id="tabTpoDropdownLabel">3D Point Cloud Manifold ▾</span>
+    </div>
+    <div class="ind-pill-tab active-cyan-pill" id="tabToggleVA" title="Attiva/Disattiva Piani Value Area (70%) 3D">
+      <span class="ind-pill-text">Value Area (70%) 3D</span>
+    </div>
+    <div class="ind-pill-tab active-gold-pill" id="tabToggleGoldenPoc" title="Attiva/Disattiva 3D Golden POC Laser Vector">
+      <span class="ind-pill-text">★ 3D Golden POC</span>
+    </div>
+    <div class="ind-pill-tab active-cyan-pill" id="tabToggleManifoldTop" title="Attiva/Disattiva 3D Topological KDE Manifold">
+      <span class="ind-pill-text">✨ KDE Manifold</span>
+    </div>
+    <div class="ind-pill-tab active-cyan-pill" id="tabToggleStreamlinesTop" title="Attiva/Disattiva Streamlines Ordini">
+      <span class="ind-pill-text">⚡ Streamlines</span>
+    </div>
+    <div class="ind-pill-tab active-cyan-pill" id="tabToggleCageTop" title="Attiva/Disattiva Gabbia Spaziale Matrice 3D">
+      <span class="ind-pill-text">📐 Gabbia 3D</span>
+    </div>
+    <div class="ind-pill-tab active-cyan-pill" id="btnSqueezeTab">
+      <span class="ind-pill-text">⚡ Squeeze Sensor 84%</span>
+    </div>
+    <button class="ind-pill-tab tray-toggle-pill" id="btnToggleCockpit" title="Mostra/Nascondi Cockpit Dati Analitici">
+      <span class="tray-dot">●</span>
+      <span id="cockpitToggleLabel">Intelligence Cockpit: ON</span>
+    </button>
+  </div>
+
+  <div class="tabs-group-right">
+    <button class="action-icon-pill" id="btnMidnightReset" title="🔄 Reset Sessione 00:00 (Azzera e riavvia chart da zero ad oggi)" style="padding: 0 10px; width: auto; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #00f5c8; border-color: rgba(0,245,200,0.4); background: rgba(0,245,200,0.08);">
+      <span style="margin-right: 4px;">🔄</span>RESET 00:00
+    </button>
+    <button class="action-icon-pill" id="btnReloadView" title="Ricarica Vista Canvas">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+    </button>
+    <button class="action-icon-pill" id="btnSplitMode" title="Modalità Split Dalton Brackets">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line></svg>
+    </button>
+    <button class="action-icon-pill alarm-pill" id="trapAudioBtn" title="Attiva/Disattiva Suono Allarmi Trappole">
+      <span id="alarmIcon">🔔</span>
+    </button>
+    <button class="action-icon-pill" id="connMgrBtn" title="Stato MT5 Bridge">
+      <span class="conn-dot-mini" id="connStatusDot"></span>
+    </button>
+    <button class="action-icon-pill star-pill" title="Preferito">★</button>
+  </div>
+</div>
+
+<!-- ═══════════ MAIN COMPLETE INSTITUTIONAL WORKSPACE ═══════════ -->
+<div class="terminal-main-workspace" id="mainWorkspace">
+
+  <!-- 1. LEFT UTILITY TOOL RAIL (44px) -->
+  <aside class="left-tool-rail">
+    <!-- 3 Institutional Engines & Chart Types (Vertical Tool Rail) -->
+    <!-- 3D Quantum Point Cloud Projections & Spatial Tools -->
+    <button class="rail-btn active-tool active-cyan-glow" id="toolOrbit" data-mode="3d_orbit" title="🪐 3D Quantum Point Cloud Orbit (Tridimensionale Interattivo)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3" fill="#00f5c8"></circle>
+        <ellipse cx="12" cy="12" rx="9" ry="4" stroke="#00f5c8" stroke-dasharray="2 2" transform="rotate(-25 12 12)"></ellipse>
+      </svg>
+    </button>
+    <button class="rail-btn" id="toolFrontal" data-mode="2d_front" title="📐 Vista Frontale Ortografica (Tempo X x Prezzo Y)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="4" y1="20" x2="20" y2="20" stroke="#00f5c8"></line>
+        <line x1="4" y1="4" x2="4" y2="20" stroke="#00f5c8"></line>
+        <circle cx="12" cy="10" r="3" fill="#ffd700"></circle>
+      </svg>
+    </button>
+    <button class="rail-btn" id="toolProfile" data-mode="2d_profile" title="📊 Vista Laterale Profilo Densità (Delta Depth Z x Prezzo Y)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="4" y1="20" x2="4" y2="4" stroke="#00f5c8"></line>
+        <rect x="4" y="8" width="10" height="3" fill="rgba(0,245,200,0.6)"></rect>
+        <rect x="4" y="12" width="15" height="3" fill="#ffd700"></rect>
+        <rect x="4" y="16" width="7" height="3" fill="rgba(255,51,102,0.6)"></rect>
+      </svg>
+    </button>
+    <button class="rail-btn" id="toolTopDown" data-mode="top_down" title="🛰️ Vista Top-Down Aerea (Tempo X x Delta Depth Z)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="4" y="4" width="16" height="16" rx="2" stroke="#00f5c8" stroke-width="1.5"></rect>
+        <path d="M4 12 h16 M12 4 v16" stroke="rgba(0,245,200,0.4)"></path>
+      </svg>
+    </button>
+    <button class="rail-btn" id="toolResetCam" title="🔄 Ripristina Angolo Camera 3D di Default">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+    </button>
+    <button class="rail-btn active-cyan-glow" id="toolManifold" title="✨ Superficie KDE Manifold (Mostra/Nascondi)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 17 Q8 8 12 12 T21 7" stroke="#00f5c8" fill="none"></path>
+        <path d="M3 21 Q8 12 12 16 T21 11" stroke="rgba(0,245,200,0.5)" fill="none"></path>
+      </svg>
+    </button>
+    <button class="rail-btn active-cyan-glow" id="toolGoldenPoc" title="★ 3D Golden POC Laser Vector">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="2" y1="12" x2="22" y2="12" stroke="#ffd700" stroke-width="2.5"></line>
+        <polygon points="12,5 14,9 18,10 15,13 16,17 12,15 8,17 9,13 6,10 10,9" fill="#ffd700"></polygon>
+      </svg>
+    </button>
+    <button class="rail-btn active-cyan-glow" id="toolStreamlines" title="⚡ Traiettorie Streamlines dell'Asta">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 18 C 9 18, 11 6, 20 6" stroke="#ffd700" stroke-width="2" fill="none"></path>
+        <circle cx="4" cy="18" r="2" fill="#ffd700"></circle>
+        <circle cx="20" cy="6" r="2" fill="#00f5c8"></circle>
+      </svg>
+    </button>
+
+    <div class="rail-divider"></div>
+
+    <!-- Drawing & Analysis Tools -->
+    <button class="rail-btn" id="toolCrosshair" title="Puntatore Crosshair">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><circle cx="12" cy="12" r="3"></circle></svg>
+    </button>
+    <button class="rail-btn" id="toolTrendline" title="Linee di Analisi">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="20" x2="20" y2="4"></line><circle cx="4" cy="20" r="2"></circle><circle cx="20" cy="4" r="2"></circle></svg>
+    </button>
+    <button class="rail-btn active-cyan-glow" id="toolTpoOverlay" title="TPO Profile Overlay su Candele (Mostra/Nascondi)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="9" cy="9" r="2" fill="#00f5c8"></circle><circle cx="15" cy="15" r="2" fill="#ffd700"></circle></svg>
+    </button>
+    <button class="rail-btn active-cyan-glow" id="toolValueArea" title="Value Area 70%">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 9 9h-9z" fill="#00f5c8" fill-opacity="0.3"></path></svg>
+    </button>
+    <button class="rail-btn" id="toolVolumeProfile" title="Volume Profile Histogram">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+    </button>
+    <button class="rail-btn" id="toolSqueeze" title="Institutional Squeeze Sensor">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+    </button>
+    <button class="rail-btn" id="toolAudit" title="Quantum Engine Delta Audit">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path></svg>
+    </button>
+    <button class="rail-btn alarm-rail-btn" id="railAlarmBtn" title="Allarmi Sonori Trappole">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+      <span class="active-dot-live"></span>
+    </button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn rail-bottom-btn" id="btnCollapseRail" title="Collassa Rail">«</button>
+  </aside>
+
+  <!-- 2. CENTER: ADVANCED DALTON TPO & ORDER FLOW WORKSTATION -->
+  <main class="center-chart-container">
+    <div class="chart-header-row obsidian-flow-header">
+      <div class="chart-title-left">
+        <span class="chart-obsidian-badge" id="chartEngineBadge">3D QUANTUM VOLUMETRIC POINT CLOUD</span>
+        <span class="chart-divider">|</span>
+        <span class="chart-title-text" id="obsidianAssetTitle">ES Z4</span>
+        <span class="chart-divider">|</span>
+        <div class="chart-timeframe-bar" id="chartTfBar">
+          <button class="tf-btn" data-tf="M1" title="1 Minuto Micro-Asta">M1</button>
+          <button class="tf-btn" data-tf="M5" title="5 Minuti Scalp Profile">M5</button>
+          <button class="tf-btn" data-tf="M15" title="15 Minuti Intraday">M15</button>
+          <button class="tf-btn active" data-tf="M30" title="30 Minuti CBOT Dalton Standard">M30</button>
+          <button class="tf-btn" data-tf="H1" title="1 Ora Profilo Orario">H1</button>
+          <button class="tf-btn" data-tf="H4" title="4 Ore Profilo Multi-Sessione">H4</button>
+          <button class="tf-btn" data-tf="D1" title="Giornaliero / Daily Session Profile">D1</button>
+          <button class="tf-btn" data-tf="W1" title="Settimanale / Weekly Macro Auction">W1</button>
+        </div>
+        <span class="chart-divider">|</span>
+        <span class="chart-tf-pill" id="obsidianTfPill">30min</span>
+        <span class="chart-divider">|</span>
+
+        <!-- 3D Quantum Point Cloud Camera Projections -->
+        <div class="chart-engine-mode-tabs" id="chartEngineModeTabs">
+          <button class="engine-tab-btn active" id="btnMode3dOrbit" data-mode="3d_orbit" title="🪐 Proiezione Orbitale 3D Libera (Ruota e Naviga)">
+            <span class="engine-tab-icon">🪐</span> 3D ORBIT
+          </button>
+          <button class="engine-tab-btn" id="btnMode2dFront" data-mode="2d_front" title="📐 Vista Frontale Ortografica (Tempo X x Prezzo Y)">
+            <span class="engine-tab-icon">📐</span> 2D FRONTE
+          </button>
+          <button class="engine-tab-btn" id="btnMode2dProfile" data-mode="2d_profile" title="📊 Vista Profilo Densità (Delta Depth Z x Prezzo Y)">
+            <span class="engine-tab-icon">📊</span> 2D PROFILO
+          </button>
+          <button class="engine-tab-btn" id="btnModeTopDown" data-mode="top_down" title="🛰️ Vista Top-Down Aerea (Tempo X x Delta Depth Z)">
+            <span class="engine-tab-icon">🛰️</span> TOP-DOWN
+          </button>
+        </div>
+
+        <span id="chartDisplayModePill" style="display:none;"></span>
+        <span id="chartSubLabel" style="display:none;"></span>
+      </div>
+      <div class="chart-actions-right">
+        <!-- Integrated 3D Mathematical Overlays -->
+        <div class="chart-overlays-group">
+          <button class="chart-overlay-pill active" id="btnToggleSplitConverge" title="🔀 Split / Unsplit 3D: Comprimi le 46 mezze-ore in una campana unica (Volume Profile unificato) o riespandile nella timeline temporale 00:00–23:00">🔀 SPLIT (TEMPO)</button>
+          <button class="chart-overlay-pill active" id="btnToggleBeaconLive" title="▲ Live Price Beacon: Faro LED luminoso a colonna verticale e onde sonar sul bracket attivo">▲ BEACON</button>
+          <div class="whale-radar-pill-wrap" title="Whale Radar: Filtra le particelle a basso volume retail e fai brillare nello spazio unicamente i nodi istituzionali sopra la soglia">
+            <span class="whale-icon">🐳</span>
+            <span class="whale-label">WHALE:</span>
+            <input type="range" id="whaleRadarSlider" min="0" max="3500" step="100" value="0" class="whale-slider">
+            <span class="whale-val" id="whaleRadarVal">OFF</span>
+          </div>
+          <button class="chart-overlay-pill active" id="btnToggleManifold" title="Attiva/Disattiva Superficie Topologica KDE Manifold">✨ MANIFOLD</button>
+          <button class="chart-overlay-pill active" id="btnToggleGoldenPoc" title="Attiva/Disattiva 3D Golden POC Laser Vector">★ 3D POC</button>
+          <button class="chart-overlay-pill active" id="btnToggleStreamlines" title="Attiva/Disattiva Traiettorie Streamlines dell'Asta">⚡ STREAMLINES</button>
+          <button class="chart-overlay-pill active" id="btnToggleVA" title="Attiva/Disattiva Piani Value Area 70% 3D">VA (70%)</button>
+          <button class="chart-overlay-pill active" id="btnToggleCage" title="Attiva/Disattiva Gabbia Spaziale e Matrice Piani 3D">📐 GABBIA</button>
+          <button class="chart-overlay-pill ladder-toggle-btn active" id="btnToggleLadder" title="Mostra/Nascondi Ladder Order Flow Footprint Delta">📑 LADDER</button>
+          <button class="chart-overlay-pill studies-modal-btn" id="btnOpenStudiesModal" title="Opzioni Matematiche Avanzate Point Cloud">⚙️ PARAMETRI</button>
+          <button class="chart-overlay-pill theme-modal-btn active" id="btnOpenThemeModal" title="Personalizza Colori e Temi Nuvola 3D">🎨 COLORI 3D</button>
+        </div>
+
+        <span class="chart-divider">|</span>
+
+        <!-- Zoom Controls -->
+        <div class="chart-zoom-group">
+          <button class="chart-zoom-btn" id="btnZoomIn" title="Ingrandisci (Zoom In +)">➕</button>
+          <button class="chart-zoom-btn" id="btnZoomOut" title="Rimpicciolisci (Zoom Out -)">➖</button>
+          <button class="chart-zoom-btn" id="btnZoomReset" title="Ripristina Zoom (1:1)">⟲</button>
+        </div>
+
+        <span class="chart-clock-est" id="chartClockEst">14:15:00 EST</span>
+
+        <button class="chart-expand-btn" id="btnToggleChartExpand" title="Espandi Grafico a Schermo Intero / Riduci in Dashboard (ESC)">
+          <span id="expandIcon">⛶</span>
+          <span id="expandText">FULL SCREEN</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2.1 INSTITUTIONAL 5D QUANTUM MANIFOLD HUD STRIP -->
+    <div class="tpo-shape-hud-bar" id="tpoShapeHudBar">
+      <div class="hud-item hud-shape-badge">
+        <span class="hud-tag">MODELLO SPAZIALE:</span>
+        <span class="shape-pill" id="hudShapePill">
+          <strong id="hudShapeLetter">5D</strong>
+          <span id="hudShapeDesc">PHASE-SPACE POINT CLOUD & TOPOLOGICAL MANIFOLD</span>
+        </span>
+      </div>
+
+      <div class="hud-divider"></div>
+
+      <div class="hud-item">
+        <span class="hud-tag">DENSITÀ KDE:</span>
+        <span class="hud-val gold" id="hudDayStructure">GAUSSIAN CONTINUOUS SURFACE</span>
+      </div>
+
+      <div class="hud-divider"></div>
+
+      <div class="hud-item">
+        <span class="hud-tag">ORDINI Z-DEPTH:</span>
+        <span class="hud-val cyan" id="hudIbStatus">DELTA DISPLACEMENT & IMBALANCE</span>
+      </div>
+
+      <div class="hud-divider"></div>
+
+      <div class="hud-item">
+        <span class="hud-tag">VALUE AREA (70%):</span>
+        <span class="hud-val" id="hudVaRange">VAH 4712.50 | VAL 4710.25 (70%)</span>
+      </div>
+
+      <div class="hud-divider"></div>
+
+      <div class="hud-item">
+        <span class="hud-tag">3D GOLDEN POC:</span>
+        <span class="hud-val gold" id="hudPocConfluence">★ 3D GOLDEN POC 4711.25</span>
+      </div>
+
+      <div class="hud-divider"></div>
+
+      <div class="hud-item">
+        <span class="hud-tag">BIAS ASTA:</span>
+        <span class="hud-val green" id="hudAuctionBias">INSTITUTIONAL ACCUMULATION ▲</span>
+      </div>
+    </div>
+
+    <!-- 2.2 INSTITUTIONAL INTEGRATED SESSION TIMELINE BAR (00:00 -> 23:00 CRONOLOGIA INTEGRATA) -->
+    <div class="session-timeline-strip" id="sessionTimelineStrip">
+      <div class="stl-header-info">
+        <span class="stl-axis-tag">⏱️ ASSE X: TIMELINE DI SESSIONE [00:00 START ──► 23:00 CLOSE]</span>
+        <div class="stl-stats-pill" id="stlStatsPill">
+          <span class="stl-stat-label">PROGRESSO:</span>
+          <span class="stl-stat-val" id="stlProgressPct">46.5%</span>
+          <span class="stl-stat-sep">|</span>
+          <span class="stl-stat-label">BRACKET ATTIVO:</span>
+          <span class="stl-stat-val gold" id="stlActiveBracketTag">V [10:30]</span>
+        </div>
+      </div>
+      <div class="stl-track-wrap">
+        <div class="stl-track">
+          <!-- 4 Proportional Session Blocks -->
+          <div class="stl-session stl-asia" style="width: 32.61%;" title="Sessione Asia / Pacific (00:00 - 07:30) Brackets A-P">
+            <span class="stl-ses-icon">🌏</span>
+            <span class="stl-ses-name">ASIA / PACIFIC</span>
+            <span class="stl-ses-hours">00:00 – 07:30</span>
+          </div>
+          <div class="stl-session stl-london" style="width: 26.09%;" title="Sessione Europe / London (08:00 - 14:00) Brackets Q-AC">
+            <span class="stl-ses-icon">🏛️</span>
+            <span class="stl-ses-name">EUROPE / LONDON</span>
+            <span class="stl-ses-hours">08:00 – 14:00</span>
+          </div>
+          <div class="stl-session stl-ny" style="width: 26.09%;" title="Sessione US / New York Open (14:30 - 20:30) Brackets AD-AP">
+            <span class="stl-ses-icon">🗽</span>
+            <span class="stl-ses-name">US / NEW YORK OPEN</span>
+            <span class="stl-ses-hours">14:30 – 20:30</span>
+          </div>
+          <div class="stl-session stl-close" style="width: 15.21%;" title="Sessione NY Close & CME Settle (21:00 - 23:00) Brackets AQ-AT">
+            <span class="stl-ses-icon">🔔</span>
+            <span class="stl-ses-name">CME SETTLE</span>
+            <span class="stl-ses-hours">21:00 – 23:00</span>
+          </div>
+
+          <!-- Shaded Elapsed Progress -->
+          <div class="stl-progress-fill" id="stlProgressFill" style="width: 46%;"></div>
+
+          <!-- Dynamic Glowing Live Time Needle (Moves Left to Right) -->
+          <div class="stl-live-needle" id="stlLiveNeedle" style="left: 46%;">
+            <div class="stl-needle-head">
+              <span class="stl-needle-pulse"></span>
+              <span class="stl-needle-text" id="stlNeedleText">10:45 LIVE [V]</span>
+            </div>
+            <div class="stl-needle-line"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Time Ticks & Dalton Letters Row -->
+      <div class="stl-ticks-row">
+        <span class="stl-tick" style="left: 0%;"><em>00:00</em><small>A</small></span>
+        <span class="stl-tick" style="left: 8.7%;"><em>02:00</em><small>E</small></span>
+        <span class="stl-tick" style="left: 17.4%;"><em>04:00</em><small>I</small></span>
+        <span class="stl-tick" style="left: 26.1%;"><em>06:00</em><small>M</small></span>
+        <span class="stl-tick stl-key-tick" style="left: 34.8%;"><em>08:00 LDN</em><small>Q</small></span>
+        <span class="stl-tick" style="left: 43.5%;"><em>10:00</em><small>U</small></span>
+        <span class="stl-tick" style="left: 52.2%;"><em>12:00</em><small>Y</small></span>
+        <span class="stl-tick stl-key-tick" style="left: 63.0%;"><em>14:30 NY</em><small>AD</small></span>
+        <span class="stl-tick" style="left: 71.7%;"><em>16:30</em><small>AH</small></span>
+        <span class="stl-tick" style="left: 80.4%;"><em>18:30</em><small>AL</small></span>
+        <span class="stl-tick stl-key-tick" style="left: 91.3%;"><em>21:00 SETTLE</em><small>AQ</small></span>
+        <span class="stl-tick" style="left: 100%;"><em>23:00 CLOSE</em><small>AT</small></span>
+      </div>
+    </div>
+
+    <!-- The Canvas Host -->
+    <div class="tpo-canvas-wrapper" id="tpoContainer">
+      <canvas id="tpoCanvas"></canvas>
+      <div class="canvas-floating-hud">
+        <button class="hud-fab-btn" id="hudOrbitReset" title="🪐 Ripristina Angolo Orbitale 3D">🪐</button>
+        <button class="hud-fab-btn" id="hudZoomIn" title="Ingrandisci Camera (Zoom In +)">➕</button>
+        <button class="hud-fab-btn" id="hudZoomOut" title="Rimpicciolisci Camera (Zoom Out -)">➖</button>
+        <button class="hud-fab-btn" id="hudZoomReset" title="Ripristina Camera 3D (1:1)">⟲</button>
+        <button class="hud-fab-btn" id="hudFullscreen" title="Schermo Intero / Riduci (ESC)">⛶</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 3. CENTER-RIGHT: ORDER FLOW FOOTPRINT DELTA LADDER (Identical to hero_terminal.jpg) -->
+  <aside class="footprint-ladder-panel">
+    <div class="ladder-header">
+      <div class="ladder-header-title">Order Flow Footprint Delta</div>
+      <div class="ladder-options-icon">⋮</div>
+    </div>
+
+    <!-- 4-Column Table Header -->
+    <div class="ladder-cols-header">
+      <div class="col-head bid-head">Bid</div>
+      <div class="col-head ask-head">Ask</div>
+      <div class="col-head delta-head">Delta</div>
+      <div class="col-head vol-head">Volume</div>
+    </div>
+
+    <!-- Interactive Ladder Matrix Rows Container -->
+    <div class="ladder-rows-scroll" id="footprintLadder">
+      <!-- Generated & dynamically updated by main_v3.js -->
+    </div>
+
+    <div class="ladder-footer-bar">
+      <span class="lf-summary" id="ladderSummary">ORDER FLOW LADDER ACTIVE</span>
+      <span class="lf-down-btn" title="Scorri verso l'ultimo prezzo">▼</span>
+    </div>
+  </aside>
+
+  <!-- 4. RIGHT COCKPIT: INSTITUTIONAL INTELLIGENCE & SQUEEZE PROBABILITY METER -->
+  <aside class="institutional-cockpit-panel" id="institutionalCockpit">
+
+    <!-- 0. TOPOLOGY 3D CLOUD SENSOR & ORDER FLOW MANIFOLD (LA NUOVA LETTURA QUANTISTICA DELLE NUVOLE) -->
+    <div class="cockpit-card topology-cockpit-card" id="topologyCockpitCard">
+      <div class="cockpit-card-header">
+        <span class="cockpit-card-title">
+          <span class="top-icon">🌌</span> TOPOLOGIA NUVOLA 3D (MANIFOLD)
+        </span>
+        <button class="top-guide-btn" id="btnOpenTopologyGuide" title="Apri Guida e Tabella Completa">★ GUIDA 3D</button>
+      </div>
+
+      <!-- Spotlight della Configurazione Attiva -->
+      <div class="top-active-spotlight" id="topActiveSpotlight">
+        <div class="top-spotlight-header">
+          <span class="top-spotlight-badge" id="topActiveBadge">● IN FORMAZIONE LIVE</span>
+          <span class="top-spotlight-conf" id="topActiveConf">92% CONFIDENZA</span>
+        </div>
+        <div class="top-spotlight-name" id="topActiveName">🪐 ELLISSOIDE GRAVITAZIONALE</div>
+        <div class="top-spotlight-desc" id="topActiveDesc">Consenso istituzionale bilaterale. Il nucleo centrale POC esercita massima attrazione gravitazionale.</div>
+        <div class="top-spotlight-action" id="topActiveAction">
+          <span class="top-act-tag">OPERATIVITÀ:</span>
+          <span class="top-act-text" id="topActiveActionText">MEAN REVERSION — Compra VAL, Vendi VAH. Target POC.</span>
+        </div>
+      </div>
+
+      <!-- Tutte e 5 le configurazioni sempre presenti (quella attiva si illumina) -->
+      <div class="top-archetypes-list" id="topArchetypesList">
+        <!-- 1. ELLISSOIDE GRAVITAZIONALE -->
+        <div class="top-item active" id="topItem_ellipsoid" data-archetype="ellipsoid">
+          <div class="top-item-left">
+            <span class="top-item-symbol">🪐</span>
+            <div class="top-item-info">
+              <span class="top-item-title">ELLISSOIDE GRAVITAZIONALE</span>
+              <span class="top-item-sub">Equilibrio Radiale · Range & Mean Reversion</span>
+            </div>
+          </div>
+          <div class="top-item-right">
+            <span class="top-item-pct" id="topPct_ellipsoid">78%</span>
+            <span class="top-item-status" id="topSt_ellipsoid">ATTIVO</span>
+          </div>
+        </div>
+
+        <!-- 2. NASTRO ELICOIDALE -->
+        <div class="top-item" id="topItem_ribbon" data-archetype="ribbon">
+          <div class="top-item-left">
+            <span class="top-item-symbol">🌪️</span>
+            <div class="top-item-info">
+              <span class="top-item-title">NASTRO ELICOIDALE (VORTEX)</span>
+              <span class="top-item-sub">Trend Direzionale TWAP · Asse Z Inclinato</span>
+            </div>
+          </div>
+          <div class="top-item-right">
+            <span class="top-item-pct" id="topPct_ribbon">12%</span>
+            <span class="top-item-status" id="topSt_ribbon">STANDBY</span>
+          </div>
+        </div>
+
+        <!-- 3. CLESSIDRA A DOPPIO LOBO -->
+        <div class="top-item" id="topItem_hourglass" data-archetype="hourglass">
+          <div class="top-item-left">
+            <span class="top-item-symbol">⏳</span>
+            <div class="top-item-info">
+              <span class="top-item-title">CLESSIDRA A DOPPIO LOBO</span>
+              <span class="top-item-sub">Transizione Bimodale & Liquidity Vacuum</span>
+            </div>
+          </div>
+          <div class="top-item-right">
+            <span class="top-item-pct" id="topPct_hourglass">6%</span>
+            <span class="top-item-status" id="topSt_hourglass">STANDBY</span>
+          </div>
+        </div>
+
+        <!-- 4. IMBUTO DI ASSORBIMENTO -->
+        <div class="top-item" id="topItem_funnel" data-archetype="funnel">
+          <div class="top-item-left">
+            <span class="top-item-symbol">🧲</span>
+            <div class="top-item-info">
+              <span class="top-item-title">IMBUTO DI ASSORBIMENTO</span>
+              <span class="top-item-sub">Trappola Iceberg & Squeeze Reversal</span>
+            </div>
+          </div>
+          <div class="top-item-right">
+            <span class="top-item-pct" id="topPct_funnel">3%</span>
+            <span class="top-item-status" id="topSt_funnel">STANDBY</span>
+          </div>
+        </div>
+
+        <!-- 5. NEBULOSA DISPERSA -->
+        <div class="top-item" id="topItem_nebula" data-archetype="nebula">
+          <div class="top-item-left">
+            <span class="top-item-symbol">☁️</span>
+            <div class="top-item-info">
+              <span class="top-item-title">NEBULOSA DISPERSA</span>
+              <span class="top-item-sub">Dispersione Frattale · Assenza Guida (Flat)</span>
+            </div>
+          </div>
+          <div class="top-item-right">
+            <span class="top-item-pct" id="topPct_nebula">1%</span>
+            <span class="top-item-status" id="topSt_nebula">STANDBY</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D Phase-Space Metrics Footer -->
+      <div class="top-metrics-grid">
+        <div class="top-metric-box">
+          <span class="tmb-label">DISLOCAMENTO Z (DELTA DEPTH)</span>
+          <span class="tmb-val" id="topZDepthVal">+42.5 px [BUY FORWARD]</span>
+        </div>
+        <div class="top-metric-box">
+          <span class="tmb-label">GRAVITÀ NUCLEO POC</span>
+          <span class="tmb-val golden" id="topCoreGravityVal">84% CONCENTRATA</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- A. INSTITUTIONAL SQUEEZE SENSOR (The Big Radial Gauge with Speedometer Needle!) -->
+    <div class="cockpit-card squeeze-cockpit-card">
+      <div class="cockpit-card-header">
+        <span class="cockpit-card-title">INSTITUTIONAL SQUEEZE SENSOR</span>
+        <span class="sq-live-badge">QUANTUM RADAR</span>
+      </div>
+      
+      <div class="sq-gauge-wrap">
+        <canvas id="squeezeGauge" height="150"></canvas>
+        <div class="sq-center">
+          <span class="sq-pct" id="squeezePct">84%</span>
+          <span class="sq-label">PROBABILITY</span>
+        </div>
+      </div>
+
+      <div class="sq-factors">
+        <div class="sqf">
+          <span class="sqf-label">INST Δ</span>
+          <div class="sqf-dot active" id="sqfDotInst" title="Institutional Delta Alignment"></div>
+        </div>
+        <div class="sqf">
+          <span class="sqf-label">EFFORT</span>
+          <div class="sqf-dot active" id="sqfDotEffort" title="High Effort Squeeze Factor"></div>
+        </div>
+        <div class="sqf">
+          <span class="sqf-label">WALL</span>
+          <div class="sqf-dot active" id="sqfDotWall" title="Cumulative Wall Absorption"></div>
+        </div>
+        <div class="sqf">
+          <span class="sqf-label">TAILS</span>
+          <div class="sqf-dot active" id="sqfDotTails" title="Extremes Absorption Tails"></div>
+        </div>
+      </div>
+
+      <div class="sq-telemetry-footer">
+        <span class="sq-phase-tag active" id="sqPhaseTag">SQUEEZE ATTIVO · CARICA CINETICA ⚡</span>
+        <span class="sq-compression-sub" id="sqCompressionSub">COMPRESSIONE VA: 82% · TENSIONE DELTA: 85%</span>
+      </div>
+    </div>
+
+    <!-- B. VALUE AREA 70% & POC TRINITY CONVERGENCE (MATEMATICA NUVOLA 3D) -->
+    <div class="cockpit-card va-poc-cockpit-card">
+      <div class="cockpit-card-header">
+        <span class="cockpit-card-title">VALUE AREA 70% & GOLDEN POC</span>
+        <span class="badge-golden-pill" id="pocRadarStatus">★ GOLDEN POC</span>
+      </div>
+
+      <!-- Value Area Limits & Live Market State -->
+      <div class="va-levels-grid">
+        <div class="va-level-box vah-box">
+          <span class="valabel">VAH (70%)</span>
+          <span class="vanum vah" id="vahVal">7829.25</span>
+        </div>
+        <div class="va-state-box">
+          <span class="va-state-tag" id="vaPosPill">IN VALUE AREA (70%)</span>
+          <span class="va-range-sub" id="vaRangeSub">VA RANGE: 8.50 pts</span>
+        </div>
+        <div class="va-level-box val-box">
+          <span class="valabel">VAL (70%)</span>
+          <span class="vanum val" id="valVal">7820.75</span>
+        </div>
+      </div>
+
+      <!-- POC Trinity: TPOC (Time), VPOC (Volume), DPOC (Delta) -->
+      <div class="poc-lines-wrap">
+        <div class="poc-mini-row">
+          <span class="poc-mini-tag" title="Time POC: Massimo tempo di contrattazione (30m Brackets)">TPOC</span>
+          <div class="poc-mini-track"><div class="poc-mini-fill tpoc-bar" id="tpocBar"></div></div>
+          <span class="poc-mini-num" id="tpocVal">7824.50</span>
+        </div>
+        <div class="poc-mini-row">
+          <span class="poc-mini-tag" title="Volume POC: Massimo volume accumulato nella Nuvola 3D">VPOC</span>
+          <div class="poc-mini-track"><div class="poc-mini-fill vpoc-bar" id="vpocBar"></div></div>
+          <span class="poc-mini-num golden" id="vpocVal">7824.50</span>
+        </div>
+        <div class="poc-mini-row">
+          <span class="poc-mini-tag" title="Delta POC: Massimo sbilanciamento netto aggressivo Buy/Sell">DPOC</span>
+          <div class="poc-mini-track"><div class="poc-mini-fill dpoc-bar" id="dpocBar"></div></div>
+          <span class="poc-mini-num" id="dpocVal">7824.50</span>
+        </div>
+      </div>
+
+      <!-- Confluence / Migration Telemetry Footer -->
+      <div class="conv-delta-line">
+        <div class="conv-left">
+          <span class="conv-lbl">CONFLUENZA:</span>
+          <span class="conv-val golden" id="convDelta">0.00 pts (★ GOLDEN POC)</span>
+        </div>
+        <div class="conv-right">
+          <span class="conv-mig-note" id="pocMigNote">EQUILIBRIO D'ASTA PERFETTO</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- C. CUMULATIVE WALL & BOOK DISPLACEMENT -->
+    <div class="cockpit-card wall-cockpit-card">
+      <div class="cockpit-card-header">
+        <span class="cockpit-card-title">CUMULATIVE WALL & ASSORBIMENTO</span>
+        <span class="wg-value positive" id="cumWallVal">+789</span>
+      </div>
+      <div class="wall-gauge">
+        <div class="wall-gauge-fill" id="wallGaugeFill" style="width: 78.9%;"></div>
+        <div class="wall-gauge-zero"></div>
+      </div>
+      <div class="wg-sub">
+        <span id="wallAbsorptionType">BUY ABSORPTION WALL</span>
+        <span class="wg-note" id="wallNote">MURO RADDOPPIATO ⚡</span>
+      </div>
+    </div>
+
+    <!-- D. QUANTUM EVR SENSOR (EFFORT vs RESULT DELLA NUVOLA 3D) -->
+    <div class="cockpit-card evr-cockpit-card">
+      <div class="cockpit-card-header">
+        <span class="cockpit-card-title">QUANTUM EVR SENSOR (NUVOLA 3D)</span>
+        <span class="evr-tag-pill" id="evrValue">ASSORBIMENTO QUANTISTICO ⚡</span>
+      </div>
+      <div class="evr-metrics">
+        <div class="evr-metric">
+          <div class="evr-metric-header">
+            <span class="evr-title">EFFORT (MASSA VOLUMETRICA R)</span>
+            <span class="evr-num" id="effortNum">78%</span>
+          </div>
+          <div class="evr-bar-wrap">
+            <div class="evr-bar effort-bar" id="effortBar" style="width:78%"></div>
+          </div>
+          <span class="evr-subnote">Densità aggregata nodi nello spazio 3D</span>
+        </div>
+        <div class="evr-metric">
+          <div class="evr-metric-header">
+            <span class="evr-title">RESULT (DISLOCAMENTO PREZZO Y)</span>
+            <span class="evr-num" id="resultNum">62%</span>
+          </div>
+          <div class="evr-bar-wrap">
+            <div class="evr-bar result-bar" id="resultBar" style="width:62%"></div>
+          </div>
+          <span class="evr-subnote">Escursione baricentro d'asta sull'asse temporale</span>
+        </div>
+      </div>
+      <div class="evr-quantum-footer">
+        <span class="evr-ratio-lbl">EFFICIENZA QUANTISTICA:</span>
+        <span class="evr-ratio-val" id="evrRatioVal">E/R 1.26 (ACCUMULO ISTITUZIONALE)</span>
+      </div>
+    </div>
+
+    <!-- D. ENGINE AUDIT V4 (INST vs RETAIL DELTA BAR) -->
+    <div class="cockpit-card audit-cockpit-card">
+      <div class="cockpit-card-header">
+        <span class="cockpit-card-title">ENGINE AUDIT V4 — INSTITUTIONAL</span>
+        <span class="engine-tag" id="engineTag">ALTA QUALITÀ</span>
+      </div>
+      <div class="engine-metrics-grid">
+        <div class="em-item">
+          <span class="em-label">RAW DELTA</span>
+          <span class="em-value retail" id="rawDelta">+2,054</span>
+        </div>
+        <div class="em-item">
+          <span class="em-label">INST DELTA</span>
+          <span class="em-value institutional" id="instDelta">+17,900</span>
+        </div>
+        <div class="em-item">
+          <span class="em-label">DIVERGENZA</span>
+          <span class="em-value divergence" id="divergence">×8.7</span>
+        </div>
+        <div class="em-item">
+          <span class="em-label">QUALITÀ</span>
+          <span class="em-value quality" id="quality">1.0 ★</span>
+        </div>
+      </div>
+      <div class="inst-vs-retail-bar">
+        <div class="ivr-retail" id="ivrRetail" style="width:10.6%">
+          <span>Retail 2K</span>
+        </div>
+        <div class="ivr-inst" id="ivrInst" style="width:89.4%">
+          <span>Istituzionali 17.9K</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- E. EXTREME TRAP MONITOR -->
+    <div class="cockpit-card traps-cockpit-card">
+      <div class="cockpit-card-header">
+        <span class="cockpit-card-title">EXTREME TRAP MONITOR</span>
+        <span class="trap-status-sub">ACTIVE RADAR</span>
+      </div>
+      <div class="trap-items-grid">
+        <div class="trap-item top-trap" id="trapTop">
+          <div class="trap-icon">▲</div>
+          <div class="trap-info">
+            <span class="trap-dir">TOP ABSORBED [BUYERS]</span>
+            <span class="trap-price" id="trapTopPrice">20,925.00</span>
+            <span class="trap-delta positive" id="trapTopDelta">D +4,218 · ACTIVE</span>
+          </div>
+        </div>
+        <div class="trap-item bot-trap" id="trapBot">
+          <div class="trap-icon">▼</div>
+          <div class="trap-info">
+            <span class="trap-dir">BOT ABSORBED [SELLERS]</span>
+            <span class="trap-price" id="trapBotPrice">20,760.00</span>
+            <span class="trap-delta negative" id="trapBotDelta">D -3,416 · TRIGGERED ✓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- F. SESSION FLOW RADAR -->
+    <div class="cockpit-card flow-cockpit-card">
+      <div class="cockpit-card-header">
+        <div class="cockpit-title-group">
+          <span class="cockpit-card-title">SESSION FLOW RADAR</span>
+          <span class="flow-pulse-beacon" title="Live Flow Feed Active"></span>
+        </div>
+        <div class="flow-pressure-mini">
+          <span id="buyPressure" class="buy-p">68%</span>
+          <span class="vs">VS</span>
+          <span id="sellPressure" class="sell-p">32%</span>
+        </div>
+      </div>
+      <div class="flow-radar-hud">
+        <div class="flow-hud-pills">
+          <div class="flow-hud-pill inst">
+            <span class="flow-pill-dot dot-inst"></span>
+            <span class="flow-pill-label">INST CORE</span>
+            <span class="flow-pill-val" id="flowInstVal">+14.2K</span>
+          </div>
+          <div class="flow-hud-pill retail">
+            <span class="flow-pill-dot dot-retail"></span>
+            <span class="flow-pill-label">RETAIL NOISE</span>
+            <span class="flow-pill-val" id="flowRetailVal">+1.8K</span>
+          </div>
+        </div>
+        <div class="flow-hud-dom inst-dominant" id="flowDominanceTag">
+          <span class="flow-dom-icon">⚡</span>
+          <span id="flowDominanceLabel">INST DOMINANCE ✓</span>
+        </div>
+      </div>
+      <div class="flow-chart-wrap">
+        <canvas id="flowChart"></canvas>
+      </div>
+    </div>
+
+  </aside>
+
+</div>
+
+<!-- ═══════════ BOTTOM STATUS BAR ═══════════ -->
+<footer class="terminal-status-bar">
+  <div class="status-left">
+    <span class="status-clock" id="clockDisplay">2026-10-03 | 08:45:00 GMT</span>
+    <span class="status-divider">|</span>
+    <span class="status-indicator-tag positive" id="statusRithmicTag">
+      <span class="status-dot-pulse green" id="statusRithmicDot"></span> <span id="statusRithmicText">RITHMIC BULENOX ATTIVO</span>
+    </span>
+    <span class="status-divider">|</span>
+    <span class="status-indicator-tag neutral" id="statusBridgeTag">
+      <span class="status-dot-pulse red" id="statusBridgeDot"></span> <span id="statusBridgeText">MT5 BRIDGE DISCONNESSO</span>
+    </span>
+    <span class="status-divider">|</span>
+    <span class="status-indicator-tag gold">
+      TRAP RADAR: ARMED ⚡
+    </span>
+  </div>
+
+  <div class="status-right">
+    <span class="telemetry-item">LATENCY: <strong id="latencyDisplay">0.8ms</strong></span>
+    <span class="telemetry-sep">·</span>
+    <span class="telemetry-item">ENGINE HEAP: <strong>24MB</strong></span>
+    <span class="telemetry-sep">·</span>
+    <span class="telemetry-item">PROCESSED TICKS: <strong id="ticksDisplay">48,219</strong></span>
+  </div>
+</footer>
+
+<!-- ═══════════ UNIVERSAL MULTI-PROVIDER CONNECTION MANAGER ═══════════ -->
+<div id="connPopup" class="modal-backdrop" style="display:none;">
+  <div class="modal-card universal-conn-card">
+    <div class="modal-card-header">
+      <div class="modal-header-brand">
+        <span class="status-dot-pulse green"></span>
+        <span class="modal-card-title">UNIVERSAL DATA CONNECTION MANAGER</span>
+        <span class="version-tag">v9.0 L2</span>
+      </div>
+      <button id="connPopupClose" class="modal-close-btn">&times;</button>
+    </div>
+
+    <!-- Provider Selection Horizontal Tabs -->
+    <div class="conn-providers-tabs" id="connProviderTabs">
+      <button class="conn-tab active" data-provider="rithmic">
+        <span class="ct-icon">🏛️</span>
+        <span class="ct-name">Rithmic (Bulenox CME)</span>
+      </button>
+      <button class="conn-tab" data-provider="binance_l2">
+        <span class="ct-icon">🚀</span>
+        <span class="ct-name">Binance Futures (L2 Live)</span>
+      </button>
+      <button class="conn-tab" data-provider="icmarkets_mt5">
+        <span class="ct-icon">📈</span>
+        <span class="ct-name">MetaTrader 5 Bridge</span>
+      </button>
+      <button class="conn-tab" data-provider="cqg">
+        <span class="ct-icon">🌐</span>
+        <span class="ct-name">CQG Continuum</span>
+      </button>
+      <button class="conn-tab" data-provider="tradovate">
+        <span class="ct-icon">⚡</span>
+        <span class="ct-name">Tradovate / Ninja</span>
+      </button>
+      <button class="conn-tab" data-provider="ctrader">
+        <span class="ct-icon">☁️</span>
+        <span class="ct-name">cTrader Open API</span>
+      </button>
+    </div>
+
+    <div class="modal-card-body conn-card-body">
+      <!-- Left Config Form -->
+      <div class="conn-form-col">
+        <div class="conn-form-group">
+          <label class="conn-label">FEED GATEWAY PROTOCOL</label>
+          <select id="connProvider" class="conn-select">
+            <option value="rithmic" selected>🏛️ Rithmic R|API+ — CME Bulenox Institutional Tick & MBO</option>
+            <option value="binance_l2">🚀 Binance Futures — Free Real-time Level 2 & Tick Stream</option>
+            <option value="icmarkets_mt5">📈 MetaTrader 5 Universal Bridge (IC Markets, Pepperstone, etc.)</option>
+            <option value="cqg">🌐 CQG Continuum / WebAPI — Multi-Exchange Futures</option>
+            <option value="tradovate">⚡ Tradovate / NinjaTrader — Direct WebSocket API</option>
+            <option value="ctrader">☁️ cTrader Open API — Spotware Cloud Level 2</option>
+          </select>
+        </div>
+
+        <div class="conn-grid-row">
+          <div class="conn-form-group">
+            <label class="conn-label">ENVIRONMENT / SYSTEM</label>
+            <select id="connServer" class="conn-select">
+              <option value="Bulenox" selected>🏛️ Bulenox (Rithmic Chicago Area)</option>
+              <option value="Bulenox_Europe">🏛️ Bulenox (Rithmic Europe)</option>
+              <option value="Rithmic_Paper">Rithmic Paper Trading (Chicago)</option>
+              <option value="live">LIVE PRODUCTION (Rithmic 01)</option>
+            </select>
+          </div>
+          <div class="conn-form-group">
+            <label class="conn-label">INSTRUMENT ROUTING</label>
+            <input type="text" id="connInstrument" class="conn-input" value="ES" placeholder="Simbolo Feed (ES, NQ, MES, MNQ)">
+          </div>
+        </div>
+
+        <div class="conn-grid-row">
+          <div class="conn-form-group">
+            <label class="conn-label">USER ID / ACCOUNT</label>
+            <input type="text" id="connUser" class="conn-input" value="BX07109" placeholder="Username / Account Bulenox">
+          </div>
+          <div class="conn-form-group">
+            <label class="conn-label">API KEY / TOKEN / PASSWORD</label>
+            <input type="password" id="connPass" class="conn-input" value="XviCs7g8uL" placeholder="Password Rithmic Bulenox">
+          </div>
+        </div>
+
+        <div class="bridge-instruction-box" id="connHelpBox">
+          <strong>🏛️ RITHMIC BULENOX R|API+ (FLUSSO ESCLUSIVO REALE CME):</strong><br>
+          • <strong>Dati Simulati e Fake:</strong> <u>DISATTIVATI AL 100%</u>. Nessun tick sintetico o generato artificialmente.<br>
+          • <strong>Account Bulenox:</strong> <code>BX07109</code> in ascolto esclusivo del mercato reale CME.<br>
+          • <strong>In R|Trader Pro:</strong> Accedi con User <code>BX07109</code>, Password <code>XviCs7g8uL</code>, System <code>Bulenox</code>, Gateway <code>Chicago Area</code> con spunta <strong>"Allow Plugins: ON"</strong>.
+        </div>
+      </div>
+
+      <!-- Right Telemetry Panel -->
+      <div class="conn-telemetry-col">
+        <div class="telemetry-box">
+          <div class="tb-title">LIVE FEED TELEMETRY</div>
+          <div class="tb-row">
+            <span>STATUS:</span>
+            <span id="connPopupStatus" class="gold-text">CONNECTED ●</span>
+          </div>
+          <div class="tb-row">
+            <span>GATEWAY:</span>
+            <span class="accent-text" id="connEndpointTxt">ws://127.0.0.1:8888</span>
+          </div>
+          <div class="tb-row">
+            <span>LATENCY:</span>
+            <span class="green-text" id="connPingTxt">1.2 ms</span>
+          </div>
+          <div class="tb-row">
+            <span>THROUGHPUT:</span>
+            <span class="accent-text" id="connTpsTxt">420 ticks/sec</span>
+          </div>
+          <div class="tb-row">
+            <span>MARKET DEPTH:</span>
+            <span class="accent-text" id="connDomTxt">20x20 L2 DOM</span>
+          </div>
+        </div>
+
+        <div class="conn-action-btns">
+          <button id="btnConnect" class="btn-connect-bridge">CONNECT TO DATA FEED</button>
+          <button id="btnTestPing" class="btn-test-ping">TEST PING</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ USER IDENTITY & SUBSCRIPTION HUB ═══════════ -->
+<div id="userModal" class="modal-backdrop" style="display:none;">
+  <div class="modal-card user-hub-card">
+    <div class="modal-card-header">
+      <div class="modal-header-brand">
+        <span class="user-badge-icon">👤</span>
+        <div class="user-title-group">
+          <span class="modal-card-title">VOLUMATH USER IDENTITY & SUBSCRIPTION HUB</span>
+          <span class="user-subtitle-text">Profilo Istituzionale, Abbonamento Cloud & Preferenze Data Feed</span>
+        </div>
+      </div>
+      <div class="user-header-actions">
+        <span id="userModalStatusPill" class="modal-status-pill active">ABBONATO ATTIVO ✓</span>
+        <button id="userModalClose" class="modal-close-btn">&times;</button>
+      </div>
+    </div>
+
+    <!-- User Profile Overview Banner -->
+    <div class="user-hero-banner">
+      <div class="user-avatar-large" id="modalUserAvatar">BX</div>
+      <div class="user-hero-details">
+        <div class="uh-name-row">
+          <span class="uh-name" id="modalUserName">BX07109 (Bulenox Trader)</span>
+          <span class="uh-tier-badge" id="modalUserTierBadge">BULENOX RITHMIC PRO ★</span>
+        </div>
+        <div class="uh-email-row">
+          <span class="uh-email" id="modalUserEmail">bx07109@bulenox.com</span>
+          <span class="uh-sep">·</span>
+          <span class="uh-id">ID: <code id="modalUserId">BULENOX-BX07109</code></span>
+          <span class="uh-sep">·</span>
+          <span class="uh-status-txt green-text" id="modalUserStatusTxt">Account Bulenox Rithmic Attivo</span>
+        </div>
+      </div>
+      <div class="user-hero-action">
+        <button class="btn-user-quick-logout" id="btnQuickLogout">Disconnetti</button>
+      </div>
+    </div>
+
+    <!-- Hub Tabs Navigation -->
+    <div class="user-hub-tabs" id="userHubTabs">
+      <button class="user-hub-tab active" data-tab="tabProfile">
+        <span>👤</span> Il Mio Account & Abbonamento
+      </button>
+      <button class="user-hub-tab" data-tab="tabAuth">
+        <span>🔑</span> Accedi / Registrati / Attiva
+      </button>
+      <button class="user-hub-tab" data-tab="tabPlans">
+        <span>💎</span> Piani & Tariffe
+      </button>
+      <button class="user-hub-tab" data-tab="tabPrefs">
+        <span>⚡</span> Modalità Feed Personale
+      </button>
+    </div>
+
+    <!-- Tab 1: Profile & Subscription Status -->
+    <div class="user-tab-pane active" id="paneProfile">
+      <div class="sub-cards-grid">
+        <div class="sub-info-card">
+          <div class="sic-title">PIANO CORRENTE</div>
+          <div class="sic-val gold-text" id="sicPlanName">VoluMath Institutional Suite</div>
+          <div class="sic-sub" id="sicPlanBilling">Fatturazione: Rinnovo a vita illimitato (Zero canoni)</div>
+        </div>
+        <div class="sub-info-card">
+          <div class="sic-title">STATO FEED DATI</div>
+          <div class="sic-val green-text" id="sicFeedPrivileges">Level 2 Futures + Multi-Broker CFD</div>
+          <div class="sic-sub">Accesso completo MBO, DOM Depth e Order Flow</div>
+        </div>
+        <div class="sub-info-card">
+          <div class="sic-title">CHIAVE LICENZA</div>
+          <div class="sic-val accent-text"><code id="sicLicenseKey">VOLUMATH-INST-9842-PRO-X8</code></div>
+          <div class="sic-sub">Valida per Workstation Desktop & Web Engine</div>
+        </div>
+      </div>
+
+      <div class="features-unlocked-title">FUNZIONALITÀ ISTITUZIONALI SBLOCCATE (ALL-IN-ONE)</div>
+      <div class="features-unlocked-grid">
+        <div class="feat-item"><span class="feat-check">✓</span> <div><strong>Obsidian Flow Footprint:</strong> Micro-cluster candele con delta bid/ask</div></div>
+        <div class="feat-item"><span class="feat-check">✓</span> <div><strong>Volume Delta Subchart:</strong> Barre delta realtime con scala 0-300</div></div>
+        <div class="feat-item"><span class="feat-check">✓</span> <div><strong>Squeeze Probability Cockpit:</strong> Meter radiale 0-100% tension</div></div>
+        <div class="feat-item"><span class="feat-check">✓</span> <div><strong>Futures Level 2 Nativo:</strong> Binance Futures L2 tick-by-tick + 20x20 DOM</div></div>
+        <div class="feat-item"><span class="feat-check">✓</span> <div><strong>Bridge Universale MT5:</strong> Qualsiasi broker CFD/Forex con tick flags reali</div></div>
+        <div class="feat-item"><span class="feat-check">✓</span> <div><strong>Order Flow Trap Radar:</strong> Alert automatici Trapped Buyers / Sellers</div></div>
+        <div class="feat-item"><span class="feat-check">✓</span> <div><strong>Golden POC Beam:</strong> Allineamento dinamico VPOC / TPOC / DPOC</div></div>
+        <div class="feat-item"><span class="feat-check">✓</span> <div><strong>Institutional Tape Audit:</strong> Distinzione volumi balene >20 contratti</div></div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Auth / Register / License Activation -->
+    <div class="user-tab-pane" id="paneAuth" style="display:none;">
+      <div class="auth-toggle-row">
+        <button class="auth-toggle-btn active" id="btnToggleLogin">Accedi</button>
+        <button class="auth-toggle-btn" id="btnToggleRegister">Nuova Registrazione</button>
+        <button class="auth-toggle-btn" id="btnToggleVoucher">Attiva Codice Licenza</button>
+      </div>
+
+      <div class="auth-form-container">
+        <div class="conn-grid-row" id="authNameRow" style="display:none;">
+          <div class="conn-form-group" style="width:100%;">
+            <label class="conn-label">NOME E COGNOME / USERNAME</label>
+            <input type="text" id="authInputName" class="conn-input" placeholder="Es. BX07109" value="BX07109">
+          </div>
+        </div>
+
+        <div class="conn-grid-row">
+          <div class="conn-form-group">
+            <label class="conn-label">EMAIL ACCOUNT</label>
+            <input type="email" id="authInputEmail" class="conn-input" placeholder="tua.email@trading.com" value="trader.pro@volumath.io">
+          </div>
+          <div class="conn-form-group">
+            <label class="conn-label">PASSWORD</label>
+            <input type="password" id="authInputPass" class="conn-input" placeholder="••••••••••••" value="password123">
+          </div>
+        </div>
+
+        <div class="conn-form-group" id="authVoucherGroup" style="display:none;">
+          <label class="conn-label">CHIAVE LICENZA / CODICE ABBONAMENTO</label>
+          <input type="text" id="authInputLicense" class="conn-input" placeholder="VOLUMATH-PRO-XXXX-XXXX" value="VOLUMATH-INST-9842-PRO-X8">
+        </div>
+
+        <div class="auth-action-row">
+          <button class="btn-connect-bridge" id="btnSubmitAuth">ACCEDI AL TUO ACCOUNT</button>
+          <button class="btn-test-ping" id="btnAuthResetGuest">ENTRA COME OSPITE (LIMITATO 15 MIN)</button>
+        </div>
+        <div id="authFeedbackMsg" class="auth-feedback"></div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Plans & Pricing Comparison -->
+    <div class="user-tab-pane" id="panePlans" style="display:none;">
+      <div class="plans-comparison-grid">
+        <div class="plan-card">
+          <div class="plan-badge-top">BASE</div>
+          <div class="plan-name">Standard Trader</div>
+          <div class="plan-price">Gratis</div>
+          <div class="plan-desc">Solo grafici classici con ritardo 15 min. Nessun footprint.</div>
+          <button class="plan-cta-btn disabled">Incluso</button>
+        </div>
+        <div class="plan-card">
+          <div class="plan-badge-top">PRO</div>
+          <div class="plan-name">Pro Volumetric</div>
+          <div class="plan-price">€79 <span class="per-m">/mese</span></div>
+          <div class="plan-desc">TPO Dalton, Volume Profile standard e Bridge MT5 base.</div>
+          <button class="plan-cta-btn" id="btnSelectProPlan">Passa a Pro</button>
+        </div>
+        <div class="plan-card active-plan">
+          <div class="plan-badge-top gold">PIÙ SCELTO · ISTITUZIONALE</div>
+          <div class="plan-name gold-text">Institutional All-In-One</div>
+          <div class="plan-price">€149 <span class="per-m">/mese o Lifetime</span></div>
+          <div class="plan-desc">Obsidian Flow Footprint, Volume Delta Subchart, Squeeze Cockpit, Binance Futures L2 + MT5 + Rithmic + CQG + Tradovate.</div>
+          <button class="plan-cta-btn current-active" disabled>PIANO ATTIVO ✓</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Personal Feed Preferences -->
+    <div class="user-tab-pane" id="panePrefs" style="display:none;">
+      <div class="prefs-intro-box">
+        <strong>⚡ CONFIGURAZIONE PERSONALE FLUSSO DATI PER L'UTENTE ABBONATO:</strong><br/>
+        Salva il tuo broker o provider preferito. All'apertura della piattaforma, VoluMath si connetterà automaticamente con il tuo metodo selezionato.
+      </div>
+
+      <div class="conn-grid-row" style="margin-top:12px;">
+        <div class="conn-form-group">
+          <label class="conn-label">METODO DI CONNESSIONE PREFERITO</label>
+          <select id="userPrefProvider" class="conn-select">
+            <option value="binance_l2" selected>🚀 Binance Futures Live L2 (Futures Crypto & Indici)</option>
+            <option value="icmarkets_mt5">📈 MetaTrader 5 Bridge (IC Markets, Pepperstone, ecc.)</option>
+            <option value="rithmic">🏛️ Rithmic R|API+ (Futures CME/Eurex MBO)</option>
+            <option value="cqg">🌐 CQG Continuum / WebAPI</option>
+            <option value="tradovate">⚡ Tradovate / NinjaTrader WebSocket</option>
+            <option value="ctrader">☁️ cTrader Open API 2.0</option>
+          </select>
+        </div>
+        <div class="conn-form-group">
+          <label class="conn-label">ASSET PREDEFINITO ALL'AVVIO</label>
+          <select id="userPrefAsset" class="conn-select">
+            <option value="ES" selected>ES (S&P 500 Futures E-mini)</option>
+            <option value="BTCUSD">BTCUSD (Bitcoin Futures L2)</option>
+            <option value="USTEC">USTEC (Nasdaq 100 E-mini)</option>
+            <option value="US500">US500 (S&P 500 Cash)</option>
+            <option value="DE40">DE40 (DAX 40)</option>
+            <option value="XAUUSD">XAUUSD (Oro Spot)</option>
+            <option value="EURUSD">EURUSD (Euro FX)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="prefs-options-list">
+        <label class="pref-checkbox-row">
+          <input type="checkbox" id="userPrefAutoConnect" checked>
+          <span>Connetti automaticamente al flusso dati all'avvio della workstation</span>
+        </label>
+        <label class="pref-checkbox-row">
+          <input type="checkbox" id="userPrefAudioAlarms" checked>
+          <span>Attiva allarmi sonori per assorbimenti e trappole istituzionali (Trap Radar)</span>
+        </label>
+        <label class="pref-checkbox-row">
+          <input type="checkbox" id="userPrefSyncDOM" checked>
+          <span>Sincronizza profondità 20x20 Level 2 nel Footprint Delta Ladder</span>
+        </label>
+      </div>
+
+      <div class="prefs-btn-row">
+        <button class="btn-connect-bridge" id="btnSaveUserPrefs">SALVA PREFERENZE & APPLICA FLUSSO SUBITO</button>
+      </div>
+      <div id="prefsSaveStatus" class="auth-feedback"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════ FULLSCREEN GUEST LOCKOUT & SUBSCRIPTION PAYWALL OVERLAY ═══════════ -->
+<div id="guestLockoutOverlay" class="guest-lockout-backdrop" style="display:none;">
+  <div class="guest-lockout-card">
+    
+    <!-- Lockout Header -->
+    <div class="lockout-header">
+      <div class="lockout-shield-glow">
+        <div class="lockout-shield-icon">🔒</div>
+      </div>
+      <div class="lockout-badge-pill">SESSIONE DIMOSTRATIVA OSPITE CONCLUSA</div>
+      <h2 class="lockout-title">TEMPO DI ANTEPRIMA SCADUTO (15 MINUTI)</h2>
+      <p class="lockout-subtitle">
+        Hai completato i <strong>15 minuti di visualizzazione panoramica</strong> di VoluMath Institutional.
+        Per sbloccare la piattaforma, accedere al <strong>flusso dati di 2° livello realtime</strong> (Binance Futures L2, MT5 Broker, Rithmic, CQG) e a tutti i tool di Order Flow istituzionale, registrati e attiva il tuo abbonamento.
+      </p>
+    </div>
+
+    <!-- Value Matrix Grid -->
+    <div class="lockout-features-grid">
+      <div class="l-feat-card">
+        <div class="l-feat-icon">🚀</div>
+        <div class="l-feat-title">Flusso Dati L2 Realtime</div>
+        <div class="l-feat-desc">Profondità 20x20, book tick-by-tick Binance L2 & Bridge MT5 illimitato</div>
+      </div>
+      <div class="l-feat-card">
+        <div class="l-feat-icon">📊</div>
+        <div class="l-feat-title">Obsidian Flow Footprint</div>
+        <div class="l-feat-desc">Micro-cluster, delta imbalances bid/ask e Volume Delta subchart</div>
+      </div>
+      <div class="l-feat-card">
+        <div class="l-feat-icon">🎯</div>
+        <div class="l-feat-title">Radar Istituzionale & Cockpit</div>
+        <div class="l-feat-desc">Allarmi assorbimenti, Trapped Traders, Squeeze sensor 0-100%</div>
+      </div>
+      <div class="l-feat-card">
+        <div class="l-feat-icon">💎</div>
+        <div class="l-feat-title">Accesso Totale Illimitato</div>
+        <div class="l-feat-desc">Nessuna interruzione di tempo, h24 continuo su tutti gli asset</div>
+      </div>
+    </div>
+
+    <!-- Lockout Auth Box -->
+    <div class="lockout-auth-box">
+      <!-- Mode Toggle -->
+      <div class="lockout-tabs">
+        <button class="lockout-tab active" id="btnLockoutTabRegister">
+          <span>✨</span> Crea Account & Attiva Abbonamento
+        </button>
+        <button class="lockout-tab" id="btnLockoutTabLogin">
+          <span>🔑</span> Hai già un Account / Licenza? Accedi
+        </button>
+      </div>
+
+      <!-- Registration Form (Default) -->
+      <div class="lockout-form-section" id="lockoutRegisterSection">
+        <div class="lockout-form-row">
+          <div class="lockout-field">
+            <label>NOME COMPLETO</label>
+            <input type="text" id="lockoutRegName" placeholder="Es. Mario Rossi" value="Mario Rossi">
+          </div>
+          <div class="lockout-field">
+            <label>EMAIL</label>
+            <input type="email" id="lockoutRegEmail" placeholder="tua.email@trading.com" value="trader.pro@volumath.io">
+          </div>
+          <div class="lockout-field">
+            <label>PASSWORD</label>
+            <input type="password" id="lockoutRegPass" placeholder="••••••••••••" value="password123">
+          </div>
+        </div>
+
+        <div class="lockout-plan-selector">
+          <label class="lockout-plan-option selected" id="optPlanInst">
+            <input type="radio" name="lockoutPlan" value="institutional" checked>
+            <div class="lpo-info">
+              <div class="lpo-title-row">
+                <span class="lpo-name">Institutional All-In-One (Consigliato) ★</span>
+                <span class="lpo-price">€149 / mese o Lifetime</span>
+              </div>
+              <div class="lpo-sub">Accesso totale a tutte le sorgenti Futures L2, MT5 Bridge, Footprint avanzato, Delta Subchart e Cockpit completo.</div>
+            </div>
+          </label>
+          <label class="lockout-plan-option" id="optPlanPro">
+            <input type="radio" name="lockoutPlan" value="pro">
+            <div class="lpo-info">
+              <div class="lpo-title-row">
+                <span class="lpo-name">Pro Volumetric</span>
+                <span class="lpo-price">€79 / mese</span>
+              </div>
+              <div class="lpo-sub">TPO Dalton standard, Volume Profile base e connettore MT5 standard.</div>
+            </div>
+          </label>
+        </div>
+
+        <button class="btn-lockout-primary" id="btnSubmitLockoutRegister">
+          🚀 SBLOCCA PIATTAFORMA ED ATTIVA ABBONAMENTO
+        </button>
+      </div>
+
+      <!-- Login / Voucher Form -->
+      <div class="lockout-form-section" id="lockoutLoginSection" style="display:none;">
+        <div class="lockout-form-row">
+          <div class="lockout-field" style="flex:1;">
+            <label>EMAIL REGISTRATA</label>
+            <input type="email" id="lockoutLoginEmail" placeholder="tua.email@trading.com" value="trader.pro@volumath.io">
+          </div>
+          <div class="lockout-field" style="flex:1;">
+            <label>PASSWORD O CHIAVE LICENZA</label>
+            <input type="password" id="lockoutLoginPass" placeholder="•••••••••••• o VOLUMATH-PRO-XXXX" value="VOLUMATH-INST-9842-PRO-X8">
+          </div>
+        </div>
+        <button class="btn-lockout-primary" id="btnSubmitLockoutLogin">
+          🔑 ACCEDI E SBLOCCA WORKSPACE
+        </button>
+      </div>
+
+      <!-- Feedback message & Test Reset -->
+      <div id="lockoutFeedback" class="lockout-feedback" style="display:none;"></div>
+      
+      <div class="lockout-footer-notes">
+        <span>🔒 Pagamenti sicuri e crittografia istituzionale SSL 256-bit</span>
+        <button class="btn-lockout-test-reset" id="btnLockoutResetTestTimer" title="Ripristina 15 Minuti per Test dimostrativi">
+          ↺ Reset 15 Minuti (Test Demo)
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════ MODALE GESTIONE STUDI & INDICATORI ISTITUZIONALI ═══════════ -->
+<div class="studies-modal-backdrop" id="studiesModalBackdrop" style="display:none;">
+  <div class="studies-modal-dialog">
+    <div class="studies-modal-header">
+      <div class="studies-modal-title">
+        <span class="smh-icon">⚙️</span>
+        <div>
+          <h3>STUDI & INDICATORI ISTITUZIONALI</h3>
+          <p>Personalizzazione Avanzata Profili Dalton TPO, Value Area, POC e Flussi Volumetrici</p>
+        </div>
+      </div>
+      <button class="studies-modal-close" id="btnCloseStudiesModal">✕</button>
+    </div>
+    
+    <div class="studies-modal-body">
+      <!-- 1. Studio Profilo Dalton TPO -->
+      <div class="study-card">
+        <div class="study-card-head">
+          <div class="study-name">
+            <span class="study-badge dalton">TPO</span>
+            <strong>Profilo Dalton TPO Integrato</strong>
+          </div>
+          <label class="study-switch">
+            <input type="checkbox" id="modalTpoMasterToggle" checked>
+            <span class="study-slider"></span>
+          </label>
+        </div>
+        <div class="study-card-desc">Scegli il formato visivo d'asta integrato direttamente sul grafico candlesticks / barre.</div>
+        
+        <div class="study-card-controls">
+          <div class="control-row">
+            <span class="control-label">Formato Visuale TPO:</span>
+            <div class="study-pill-selector" id="modalTpoModeSelector">
+              <button class="study-pill-btn active" data-mode="letters">LETTERE (Classic)</button>
+              <button class="study-pill-btn" data-mode="blocks">BLOCCHI (Heatmap)</button>
+              <button class="study-pill-btn" data-mode="split">ESPANSO (Split)</button>
+              <button class="study-pill-btn" data-mode="off">OFF (Disattivo)</button>
+            </div>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Trasparenza / Opacità Overlay:</span>
+            <div class="slider-row">
+              <input type="range" id="modalTpoOpacity" min="15" max="100" value="60">
+              <span id="modalTpoOpacityVal">60%</span>
+            </div>
+          </div>
+          <div class="control-row">
+            <span class="control-label">Badges Lettere Brackets su Candele [A, B, C...]:</span>
+            <label class="study-subswitch">
+              <input type="checkbox" id="modalTpoBadgesToggle" checked>
+              <span class="study-subslider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Value Area 70% & Livelli D'Asta -->
+      <div class="study-card">
+        <div class="study-card-head">
+          <div class="study-name">
+            <span class="study-badge cyan">VA 70%</span>
+            <strong>Value Area 70% & Canale di Valore</strong>
+          </div>
+          <label class="study-switch">
+            <input type="checkbox" id="modalVaToggle" checked>
+            <span class="study-slider"></span>
+          </label>
+        </div>
+        <div class="study-card-desc">Evidenzia VAH (Value Area High) e VAL (Value Area Low) della campana di Steidlmayer.</div>
+        <div class="study-card-controls">
+          <div class="control-row">
+            <span class="control-label">Riferimenti Sessione Precedente (Y-VAH, Y-VAL, Y-POC):</span>
+            <label class="study-subswitch">
+              <input type="checkbox" id="modalPriorVaToggle" checked>
+              <span class="study-subslider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Golden POC Beam -->
+      <div class="study-card">
+        <div class="study-card-head">
+          <div class="study-name">
+            <span class="study-badge gold">POC</span>
+            <strong>Fascio Golden POC Beam</strong>
+          </div>
+          <label class="study-switch">
+            <input type="checkbox" id="modalPocToggle" checked>
+            <span class="study-slider"></span>
+          </label>
+        </div>
+        <div class="study-card-desc">Fascio continuo sul Point of Control massimo volume e tempo con cartellino quotazione a destra.</div>
+      </div>
+
+      <!-- 4. Initial Balance (IB) -->
+      <div class="study-card">
+        <div class="study-card-head">
+          <div class="study-name">
+            <span class="study-badge blue">IB</span>
+            <strong>Initial Balance (Brackets A & B)</strong>
+          </div>
+          <label class="study-switch">
+            <input type="checkbox" id="modalIbToggle" checked>
+            <span class="study-slider"></span>
+          </label>
+        </div>
+        <div class="study-card-desc">Definisce il range della prima ora di negoziazione e la classificazione d'espansione.</div>
+      </div>
+
+      <!-- 5. Single Prints & Naked POCs -->
+      <div class="study-card">
+        <div class="study-card-head">
+          <div class="study-name">
+            <span class="study-badge orange">SP / nPOC</span>
+            <strong>Single Prints & Naked POCs</strong>
+          </div>
+          <div class="multi-switches">
+            <label class="study-mini-tag">SP <input type="checkbox" id="modalSpToggle" checked></label>
+            <label class="study-mini-tag">nPOC <input type="checkbox" id="modalNpocToggle" checked></label>
+          </div>
+        </div>
+        <div class="study-card-desc">Evidenzia code di rifiuto d'asta (Single Prints) e Point of Control vergini non ritestati.</div>
+      </div>
+
+      <!-- 6. Side Volume Profile & Sub-Pane Oscillatore -->
+      <div class="study-card">
+        <div class="study-card-head">
+          <div class="study-name">
+            <span class="study-badge green">VP / VOL</span>
+            <strong>Side Volume Profile & Delta Oscillator</strong>
+          </div>
+          <div class="multi-switches">
+            <label class="study-mini-tag">Volume Profile <input type="checkbox" id="modalVpToggle" checked></label>
+            <label class="study-mini-tag">Sub-Pane Delta <input type="checkbox" id="modalVolSubToggle" checked></label>
+          </div>
+        </div>
+        <div class="study-card-desc">Profilo volumetrico orizzontale a sinistra e sub-pane inferiore oscillatore volumi con Delta Cumulativo.</div>
+      </div>
+    </div>
+
+    <div class="studies-modal-footer">
+      <button class="smf-btn reset-btn" id="btnResetStudiesDefaults">Ripristina Predefiniti</button>
+      <div class="smf-actions">
+        <button class="smf-btn apply-btn" id="btnApplyStudiesModal">Applica & Chiudi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ MODALE PERSONALIZZAZIONE COLORI & TEMI NUVOLA 3D ═══════════ -->
+<div class="studies-modal-backdrop" id="themeModalBackdrop" style="display:none;">
+  <div class="studies-modal-dialog theme-customizer-dialog">
+    <div class="studies-modal-header">
+      <div class="studies-modal-title">
+        <span class="smh-icon">🎨</span>
+        <div>
+          <h3>PERSONALIZZAZIONE COLORI NUVOLA 3D</h3>
+          <p>Seleziona una palette Quantum futuristica o imposta i colori esatti per ogni vettore matematico</p>
+        </div>
+      </div>
+      <button class="studies-modal-close" id="btnCloseThemeModal">✕</button>
+    </div>
+    
+    <div class="studies-modal-body">
+      <!-- 1. PRESET TEMATICI QUANTUM -->
+      <div class="study-card">
+        <div class="study-card-head">
+          <div class="study-name">
+            <span class="study-badge gold">PALETTE</span>
+            <strong>Preset Tematici Istantanei (1-Click)</strong>
+          </div>
+        </div>
+        <div class="study-card-desc">Scegli tra combinazioni cromatiche progettate per massima leggibilità d'asta e contrasto visivo spaziale.</div>
+        <div class="theme-presets-grid" id="themePresetsGrid">
+          <button class="theme-preset-card active" data-theme="cyberpunk">
+            <div class="tpc-preview cyberpunk-grad"></div>
+            <div class="tpc-info">
+              <span class="tpc-title">Cyberpunk Neon</span>
+              <span class="tpc-sub">Cyan / Pink / Gold</span>
+            </div>
+          </button>
+          <button class="theme-preset-card" data-theme="matrix">
+            <div class="tpc-preview matrix-grad"></div>
+            <div class="tpc-info">
+              <span class="tpc-title">Obsidian Matrix</span>
+              <span class="tpc-sub">Green / Crimson / Yellow</span>
+            </div>
+          </button>
+          <button class="theme-preset-card" data-theme="solar">
+            <div class="tpc-preview solar-grad"></div>
+            <div class="tpc-info">
+              <span class="tpc-title">Solar Flare</span>
+              <span class="tpc-sub">Cyan / Orange / Amber</span>
+            </div>
+          </button>
+          <button class="theme-preset-card" data-theme="ice">
+            <div class="tpc-preview ice-grad"></div>
+            <div class="tpc-info">
+              <span class="tpc-title">Deep Space Ice</span>
+              <span class="tpc-sub">Sky Blue / Violet / Solar</span>
+            </div>
+          </button>
+          <button class="theme-preset-card" data-theme="titanium">
+            <div class="tpc-preview titanium-grad"></div>
+            <div class="tpc-info">
+              <span class="tpc-title">Titanium Chrome</span>
+              <span class="tpc-sub">Teal / Rose / Champagne</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. COLOR PICKERS DETTAGLIATI -->
+      <div class="study-card">
+        <div class="study-card-head">
+          <div class="study-name">
+            <span class="study-badge cyan">VETTORI</span>
+            <strong>Personalizzazione Manuale dei Colori</strong>
+          </div>
+        </div>
+        <div class="study-card-desc">Modifica i singoli canali cromatici in tempo reale con applicazione istantanea al render 3D:</div>
+        <div class="theme-pickers-grid">
+          <div class="color-picker-cell">
+            <div class="cpc-label">
+              <span class="cpc-dot" id="dotBuyColor" style="background:#00f5c8;"></span>
+              <div>
+                <strong>Buy Dominance</strong>
+                <small>Acquisti Aggressivi (Ask)</small>
+              </div>
+            </div>
+            <input type="color" id="pickerBuyColor" value="#00f5c8" class="theme-color-input"/>
+          </div>
+
+          <div class="color-picker-cell">
+            <div class="cpc-label">
+              <span class="cpc-dot" id="dotSellColor" style="background:#ff007f;"></span>
+              <div>
+                <strong>Sell Dominance</strong>
+                <small>Vendite Aggressive (Bid)</small>
+              </div>
+            </div>
+            <input type="color" id="pickerSellColor" value="#ff007f" class="theme-color-input"/>
+          </div>
+
+          <div class="color-picker-cell">
+            <div class="cpc-label">
+              <span class="cpc-dot" id="dotPocColor" style="background:#ffd700;"></span>
+              <div>
+                <strong>3D Golden POC</strong>
+                <small>Laser Vector & VPOC</small>
+              </div>
+            </div>
+            <input type="color" id="pickerPocColor" value="#ffd700" class="theme-color-input"/>
+          </div>
+
+          <div class="color-picker-cell">
+            <div class="cpc-label">
+              <span class="cpc-dot" id="dotManifoldColor" style="background:#00f5c8;"></span>
+              <div>
+                <strong>Superficie KDE Manifold</strong>
+                <small>Wireframe Densità Gaussiana</small>
+              </div>
+            </div>
+            <input type="color" id="pickerManifoldColor" value="#00f5c8" class="theme-color-input"/>
+          </div>
+
+          <div class="color-picker-cell">
+            <div class="cpc-label">
+              <span class="cpc-dot" id="dotBgColor" style="background:#090e18;"></span>
+              <div>
+                <strong>Sfondo Deep Space</strong>
+                <small>Gradiente Centrale Backplane</small>
+              </div>
+            </div>
+            <input type="color" id="pickerBgColor" value="#090e18" class="theme-color-input"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="studies-modal-footer">
+      <button class="smf-btn reset-btn" id="btnResetThemeDefault">Ripristina Cyberpunk Predefinito</button>
+      <div class="smf-actions">
+        <button class="smf-btn apply-btn" id="btnApplyThemeClose">Applica & Chiudi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MODAL GUIDA COMPLETA TOPOLOGIA 3D DELLE NUVOLE (VOLUMATH)  -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="studies-modal-backdrop" id="topologyGuideModal" style="display:none;">
+  <div class="studies-modal-dialog topology-guide-container">
+    <div class="studies-modal-header">
+      <div class="studies-modal-title">
+        <span class="smh-icon">🌌</span>
+        <div>
+          <h3>GUIDA TOPOLOGICA DELLE NUVOLE 3D (ORDER FLOW MANIFOLD)</h3>
+          <p>Decodifica Istituzionale dello Spazio delle Fasi 5D & Microstruttura dei Volumi</p>
+        </div>
+      </div>
+      <button class="studies-modal-close" id="btnCloseTopologyGuide">✕</button>
+    </div>
+
+    <div class="studies-modal-body" style="max-height: 72vh; overflow-y: auto;">
+      <div class="topo-guide-section">
+        <h4 style="color:var(--accent-cyan);margin-bottom:8px;font-size:13px;letter-spacing:1px;">I 5 ARCHETIPI TOPOLOGICI FONDAMENTALI</h4>
+        <p style="color:var(--text-secondary);font-size:11px;line-height:1.5;margin-bottom:14px;">
+          Nel Market Profile classico (1984) le formazioni erano ridotte a lettere 2D schiacciate. In VoluMath ogni sessione crea un corpo 3D nello spazio delle fasi:
+        </p>
+
+        <div class="topo-cards-grid">
+          <div class="topo-card-box">
+            <div class="tcb-header">
+              <span class="tcb-sym">🪐</span>
+              <strong>1. ELLISSOIDE GRAVITAZIONALE</strong>
+            </div>
+            <p><strong>Geometria:</strong> Nube ovoidale compatta, simmetrica attorno al Golden POC con Z neutro.</p>
+            <p><strong>Microstruttura:</strong> Consenso istituzionale bilaterale. I Market Maker incassano lo spread.</p>
+            <div class="tcb-action golden">OPERATIVITÀ: Mean Reversion pura (Compra VAL, Vendi VAH).</div>
+          </div>
+
+          <div class="topo-card-box">
+            <div class="tcb-header">
+              <span class="tcb-sym">🌪️</span>
+              <strong>2. NASTRO ELICOIDALE (VORTEX)</strong>
+            </div>
+            <p><strong>Geometria:</strong> Nastro continuo inclinato con asse Z fortemente sporgente (+Z o -Z).</p>
+            <p><strong>Microstruttura:</strong> Esecuzione TWAP/VWAP unidirezionale aggressiva. Livelli consumati e abbandonati.</p>
+            <div class="tcb-action cyan">OPERATIVITÀ: Trend Ride (Segui la torsione del nastro; trailing stop).</div>
+          </div>
+
+          <div class="topo-card-box">
+            <div class="tcb-header">
+              <span class="tcb-sym">⏳</span>
+              <strong>3. CLESSIDRA A DOPPIO LOBO</strong>
+            </div>
+            <p><strong>Geometria:</strong> Due masse di volume dense unite da un filamento sottile (collo della clessidra).</p>
+            <p><strong>Microstruttura:</strong> Migrazione di valore con vuoto di liquidità (Liquidity Vacuum) al centro.</p>
+            <div class="tcb-action purple">OPERATIVITÀ: Rimbalzo nei lobi o Vacuum Breakout se attraversa il collo.</div>
+          </div>
+
+          <div class="topo-card-box">
+            <div class="tcb-header">
+              <span class="tcb-sym">🧲</span>
+              <strong>4. IMBUTO DI ASSORBIMENTO</strong>
+            </div>
+            <p><strong>Geometria:</strong> Vertice acuminato con milioni di contratti compressi e apertura a tromba opposta.</p>
+            <p><strong>Microstruttura:</strong> Ordini limite passivi Iceberg. Trader retail a mercato intrappolati.</p>
+            <div class="tcb-action green">OPERATIVITÀ: Squeeze Reversal immediato contro gli intrappolati.</div>
+          </div>
+
+          <div class="topo-card-box">
+            <div class="tcb-header">
+              <span class="tcb-sym">☁️</span>
+              <strong>5. NEBULOSA DISPERSA</strong>
+            </div>
+            <p><strong>Geometria:</strong> Punti sparsi senza coesione, assenza di baricentro POC dominante.</p>
+            <p><strong>Microstruttura:</strong> Istituzionali Tier 1 ritirati (pre-notizia macro o festività). Basso volume.</p>
+            <div class="tcb-action muted">OPERATIVITÀ: Flat assoluto (Hands-Off) in attesa di compattazione.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topo-guide-section" style="margin-top:16px;">
+        <h4 style="color:var(--gold);margin-bottom:8px;font-size:13px;letter-spacing:1px;">MATRICE DI DECODIFICA RAPIDA</h4>
+        <div style="overflow-x:auto;">
+          <table class="topo-guide-table">
+            <thead>
+              <tr>
+                <th>Archetipo</th>
+                <th>Forma 3D</th>
+                <th>Baricentro POC</th>
+                <th>Asse Z (Delta Depth)</th>
+                <th>Azione Operativa</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:#ffd700;font-weight:700;">🪐 Ellissoide</td>
+                <td>Ovoidale compatta</td>
+                <td>Centro esatto (~50%)</td>
+                <td>Neutro (Z ≈ 0)</td>
+                <td>Compra VAL, Vendi VAH (Mean Reversion)</td>
+              </tr>
+              <tr>
+                <td style="color:#00f5c8;font-weight:700;">🌪️ Nastro Elicoidale</td>
+                <td>Nastro inclinato</td>
+                <td>Migrante progressivo</td>
+                <td>Forte sporgenza (+Z/-Z)</td>
+                <td>Trend Ride unidirezionale (Non anticipare inversione)</td>
+              </tr>
+              <tr>
+                <td style="color:#c084fc;font-weight:700;">⏳ Clessidra</td>
+                <td>2 Lobi + Collo vuoto</td>
+                <td>Bimodale (2 POC)</td>
+                <td>Denso lobi, zero collo</td>
+                <td>Gioca i rimbalzi o cavalca il passaggio veloce nel vuoto</td>
+              </tr>
+              <tr>
+                <td style="color:#00e676;font-weight:700;">🧲 Imbuto Assorbimento</td>
+                <td>Cono con vertice compresso</td>
+                <td>Su estremo opposto</td>
+                <td>Delta estremo inverso</td>
+                <td>Squeeze Reversal (Stop 1 tick dietro il vertice)</td>
+              </tr>
+              <tr>
+                <td style="color:#94a3b8;font-weight:700;">☁️ Nebulosa</td>
+                <td>Punti sparsi e frammentati</td>
+                <td>Assente / Indefinito</td>
+                <td>Caotico a basso volume</td>
+                <td>Stare Flat (Mercato privo di memoria istituzionale)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="studies-modal-footer">
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">VOLUMATH QUANTUM 5D TOPOLOGICAL MATRIX · V11.0</span>
+      <button class="smf-btn apply-btn" id="btnCloseTopologyGuideFooter">Chiudi Guida</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script>
+  window.onerror = function(msg, url, line) {
+    console.error(`[JS ERROR] ${msg} | File: ${url.split('/').pop()} | Line: ${line}`);
+    return false;
+  };
+</script>
+<script src="engine.js"></script>
+<script src="tpo.js"></script>
+<script src="vp.js"></script>
+<script src="chart.js"></script>
+<script src="charts.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
