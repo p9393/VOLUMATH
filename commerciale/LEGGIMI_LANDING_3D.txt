@@ -1,1 +1,1 @@
-Estrai nella cartella principale del repository VOLUMATH (quella con .git) e fai doppio clic su push-landing.bat.
+La landing 3D principale si trova in commerciale/landing/index.html. Il vecchio indirizzo landing-3d.html reindirizza alla stessa pagina e conserva il collegamento alla sezione richiesta.
