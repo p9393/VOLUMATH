@@ -370,17 +370,102 @@ class CandlestickRenderer {
     this._raf = requestAnimationFrame(() => { this._raf = null; this.render(); });
   }
   
+  setRealBars(bars, a) {
+    if (!Array.isArray(bars) || bars.length === 0) return;
+    this.asset = a || this.asset || 'USTEC';
+    const aD = (window.VOLUMATH && window.VOLUMATH.ASSETS) ? window.VOLUMATH.ASSETS[this.asset] : null;
+    const tickSize = (aD && aD.tickSize) || 0.25;
+
+    const realCandles = bars.map(b => {
+      const isBull = b.close >= b.open;
+      const ticks = {};
+      const prices = [];
+      let maxV = 0, pocPrice = b.close;
+      let runningVol = 0;
+      let runningAsk = 0, runningBid = 0;
+
+      if (Array.isArray(b.footprint) && b.footprint.length > 0) {
+        b.footprint.forEach(fp => {
+          const p = parseFloat(Number(fp.p).toFixed(2));
+          prices.push(p);
+          const askV = Number(fp.b || 0);
+          const bidV = Number(fp.s || 0);
+          const total = fp.v || (askV + bidV);
+          ticks[p] = { bid: bidV, ask: askV, total: total };
+          runningVol += total;
+          runningAsk += askV;
+          runningBid += bidV;
+          if (total > maxV) {
+            maxV = total;
+            pocPrice = p;
+          }
+        });
+        prices.sort((x, y) => x - y);
+      } else {
+        const fbDelta = (typeof b.delta === 'number') ? Math.round(b.delta) : 0;
+        return {
+          o: b.open, h: b.high, l: b.low, c: b.close, v: b.vol, delta: fbDelta, bull: isBull,
+          time: b.time, fp: { ticks: {}, prices: [], pocPrice: null, valHigh: null, valLow: null, maxV: 0, runningVol: 0 }, footprintUnavailable: true
+        };
+      }
+
+      let vaVol = ticks[pocPrice] ? ticks[pocPrice].total : 0;
+      const targetVaVol = runningVol * 0.70;
+      let valHigh = pocPrice, valLow = pocPrice;
+      let pIdx = prices.indexOf(pocPrice);
+      let upIdx = pIdx + 1, dnIdx = pIdx - 1;
+      while (vaVol < targetVaVol && (upIdx < prices.length || dnIdx >= 0)) {
+        const upV = upIdx < prices.length ? ticks[prices[upIdx]].total : -1;
+        const dnV = dnIdx >= 0 ? ticks[prices[dnIdx]].total : -1;
+        if (upV >= dnV && upV !== -1) {
+          vaVol += upV;
+          valHigh = prices[upIdx];
+          upIdx++;
+        } else if (dnV !== -1) {
+          vaVol += dnV;
+          valLow = prices[dnIdx];
+          dnIdx--;
+        } else {
+          break;
+        }
+      }
+
+      for (let i = 1; i < prices.length; i++) {
+        const currP = prices[i];
+        const prevP = prices[i - 1];
+        const currAsk = ticks[currP].ask;
+        const prevBid = ticks[prevP].bid;
+        ticks[currP].askImb = (currAsk > prevBid * 3.0 && currAsk > 15);
+        ticks[prevP].bidImb = (prevBid > currAsk * 3.0 && prevBid > 15);
+      }
+
+      const realDelta = (typeof b.delta === 'number') ? Math.round(b.delta) : Math.round(runningAsk - runningBid);
+      const dispVol = runningVol > 0 ? runningVol : b.vol;
+      return {
+        o: b.open, h: b.high, l: b.low, c: b.close, v: dispVol,
+        delta: realDelta, bull: isBull, time: b.time,
+        fp: { ticks, prices, pocPrice, valHigh, valLow, maxV, runningVol }
+      };
+    });
+
+    this.data = realCandles;
+    this.offset = 0;
+    this._resize();
+    this.render();
+  }
+
   setAsset(a) {
     this.asset = a;
     this.yScale = 1.0;
     this.offsetY = 0;
-    // Cap HARD a 300 barre — i footprint objects sono pesantissimi
-    // Oltre 300 barre il browser si blocca durante la generazione
-    const totalBars = 300;
-    this.data = genCandles(a, totalBars);
-    this.offset = 0;
-    this._resize();
-    this.render();
+    if (window.m30Bars && window.m30Bars.length > 0) {
+      this.setRealBars(window.m30Bars, a);
+    } else {
+      this.data = [];
+      this.offset = 0;
+      this._resize();
+      this.render();
+    }
   }
   setMode(m) { this.mode = m; this.render(); }
 
@@ -389,78 +474,19 @@ class CandlestickRenderer {
     const aD = window.VOLUMATH.ASSETS[this.asset];
     if (!aD || !this.data.length) return;
     const last = this.data[this.data.length - 1];
-    const fp = last.fp;
-    const tickSize = aD.tickSize || 0.25;
-
-    // Snap price to nearest tick grid
-    const snapPrice = p => parseFloat((Math.round(p / tickSize) * tickSize).toFixed(5));
-    const liveP = snapPrice(aD.price);
-
-    // Helper: ensure a tick level exists
-    const ensureTick = (p) => {
-      if (!fp.ticks[p]) {
-        fp.ticks[p] = { bid: 0, ask: 0, total: 0 };
-        // Insert into prices array in sorted order
-        let inserted = false;
-        for (let i = 0; i < fp.prices.length; i++) {
-          if (p < fp.prices[i]) { fp.prices.splice(i, 0, p); inserted = true; break; }
-        }
-        if (!inserted) fp.prices.push(p);
-      }
-    };
-
-    if (aD.price > last.h) {
-      // Expanded high: fill ALL intermediate tick levels from old high to new high
-      const oldH = snapPrice(last.h);
-      last.h = aD.price;
-      last.c = aD.price;
-      for (let p = oldH + tickSize; p <= liveP + 0.00001; p += tickSize) {
-        const sp = snapPrice(p);
-        ensureTick(sp);
-        const isBull = last.c >= last.o;
-        const ask = 0;
-        const bid = 0;
-        fp.ticks[sp].ask += ask;
-        fp.ticks[sp].bid += bid;
-        fp.ticks[sp].total = fp.ticks[sp].ask + fp.ticks[sp].bid;
-      }
-    } else if (aD.price < last.l) {
-      // Expanded low: fill ALL intermediate tick levels from old low to new low
-      const oldL = snapPrice(last.l);
-      last.l = aD.price;
-      last.c = aD.price;
-      for (let p = oldL - tickSize; p >= liveP - 0.00001; p -= tickSize) {
-        const sp = snapPrice(p);
-        ensureTick(sp);
-        const bid = 0;
-        const ask = 0;
-        fp.ticks[sp].bid += bid;
-        fp.ticks[sp].ask += ask;
-        fp.ticks[sp].total = fp.ticks[sp].bid + fp.ticks[sp].ask;
-      }
-    } else {
-      last.c = aD.price;
-    }
-
-    // Always add actual volume if available, else 0
-    ensureTick(liveP);
-    const t = fp.ticks[liveP];
-    // No random increment. 
-    // In production, volume is updated by the dispatcher directly into ASSETS
-    // and the renderer just displays it.
-    t.total = t.ask + t.bid;
-
-    // Update maxV if needed
-    if (t.total > fp.maxV) {
-      fp.maxV = t.total;
-      fp.pocPrice = liveP;
-    }
-
+    const barTime = Number(last.time) * (Number(last.time) < 1e12 ? 1000 : 1);
+    const tickTime = Number(aD._lastLiveTickTime);
+    const price = Number(aD.price);
+    // Bars received from the feeder are M30, regardless of UI timeframe.
+    if (!Number.isFinite(barTime) || !tickTime || tickTime < barTime || tickTime >= barTime + 1800000 || !Number.isFinite(price) || price <= 0) return;
+    last.h = Math.max(last.h, price);
+    last.l = Math.min(last.l, price);
+    last.c = price;
     last.bull = last.c >= last.o;
   }
 
   render() {
-    if (!this.el || !this.data.length) return;
+    if (!this.el) return;
     // NON chiamare _resize() qui — causa il glitch nero ad ogni frame
     // _resize() viene chiamato solo da setAsset() e dal window resize handler
     if (!this._W || !this._H) this._resize();
@@ -494,6 +520,20 @@ class CandlestickRenderer {
       grad.addColorStop(1, this.options.bgBot);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
+    }
+
+    if (!this.data.length) {
+      ctx.fillStyle = '#a8b5c9';
+      ctx.font = '14px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('DATI M30 NON DISPONIBILI', W / 2, H / 2);
+      return;
+    }
+    if (this.mode === 'footprint' && this.data.some(c => c.footprintUnavailable)) {
+      ctx.fillStyle = '#ffc107';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('FOOTPRINT NON DISPONIBILE PER ALCUNE BARRE', W / 2, 14);
     }
 
     // Visible Window
@@ -532,7 +572,7 @@ class CandlestickRenderer {
     const p2y = p => PT + MAINH - ((p - lo) / pRng) * MAINH;
 
     // Max Volume for bottom pane
-    const maxV = Math.max(...slice.map(c => c.v));
+    const maxV = Math.max(1, ...slice.map(c => Number(c.v) || 0));
     const v2h = v => (v / maxV) * VOLH;
 
     // ── 1. Grid & Price Axis ──────────────────────────────────────
@@ -595,9 +635,11 @@ class CandlestickRenderer {
         }
         
         // Time Label
-        const t = new Date(now - (slice.length - i) * TFMS);
+        const t = c.time ? new Date(Number(c.time) * (Number(c.time) < 1e12 ? 1000 : 1)) : null;
         let tStr = '';
-        if (TFMS >= 86400000) {
+        if (!t || Number.isNaN(t.getTime())) {
+          tStr = '--:--';
+        } else if (TFMS >= 86400000) {
           // Daily / Weekly - show Date
           tStr = String(t.getDate()).padStart(2, '0') + '/' + String(t.getMonth() + 1).padStart(2, '0');
         } else {
@@ -954,13 +996,22 @@ class CandlestickRenderer {
         const _calcVA = (profileArr, totalPoints, vpocB, vaPct) => {
           const target = totalPoints * vaPct;
           let current = profileArr[vpocB];
-          let upB = vpocB + 1, dnB = vpocB - 1;
-          while (current < target && (upB < bins || dnB >= 0)) {
-            const upV = upB < bins ? profileArr[upB] : -1;
-            const dnV = dnB >= 0 ? profileArr[dnB] : -1;
-            if (upV >= dnV && upV !== -1) { current += upV; upB++; }
-            else if (dnV !== -1) { current += dnV; dnB--; }
-            else break;
+          let upB = vpocB, dnB = vpocB;
+          let nextUp = vpocB + 1, nextDn = vpocB - 1;
+          while (current < target && (nextUp < bins || nextDn >= 0)) {
+            const upV = nextUp < bins ? profileArr[nextUp] : -1;
+            const dnV = nextDn >= 0 ? profileArr[nextDn] : -1;
+            if (upV >= dnV && upV !== -1) { 
+              current += upV; 
+              upB = nextUp; 
+              nextUp++; 
+            } else if (dnV !== -1) { 
+              current += dnV; 
+              dnB = nextDn; 
+              nextDn--; 
+            } else {
+              break;
+            }
           }
           return { upB, dnB };
         };
@@ -1209,7 +1260,7 @@ class CandlestickRenderer {
             };
             
             const vpocY = p2y(sess.lo + (vpocBinTPO + 0.5) * step);
-            const vahY = p2y(sess.lo + upB * step);
+            const vahY = p2y(sess.lo + (upB + 1) * step);
             const valY = p2y(sess.lo + dnB * step);
 
             ctx.strokeStyle = this.tpoSettings.pocColor;
@@ -1255,13 +1306,22 @@ class CandlestickRenderer {
         // Calculate VA
         const targetVA = totalV * 0.70;
         let curVA = profile[vpocB];
-        let upB = vpocB + 1, dnB = vpocB - 1;
-        while (curVA < targetVA && (upB < bins || dnB >= 0)) {
-          const upV = upB < bins ? profile[upB] : -1;
-          const dnV = dnB >= 0 ? profile[dnB] : -1;
-          if (upV >= dnV && upV !== -1) { curVA += upV; upB++; }
-          else if (dnV !== -1) { curVA += dnV; dnB--; }
-          else break;
+        let upB = vpocB, dnB = vpocB;
+        let nextUp = vpocB + 1, nextDn = vpocB - 1;
+        while (curVA < targetVA && (nextUp < bins || nextDn >= 0)) {
+          const upV = nextUp < bins ? profile[nextUp] : -1;
+          const dnV = nextDn >= 0 ? profile[nextDn] : -1;
+          if (upV >= dnV && upV !== -1) { 
+            curVA += upV; 
+            upB = nextUp; 
+            nextUp++; 
+          } else if (dnV !== -1) { 
+            curVA += dnV; 
+            dnB = nextDn; 
+            nextDn--; 
+          } else {
+            break;
+          }
         }
 
         const maxW = CW * 0.25; // 25% of screen width

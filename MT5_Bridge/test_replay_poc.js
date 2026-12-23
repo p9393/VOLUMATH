@@ -1,0 +1,14 @@
+const assert = require('assert');
+const { createPocTracker } = require('./replay_poc');
+const t = createPocTracker();
+assert.deepStrictEqual(t.values(), { tpoc: null, dpoc: null });
+t.addBracket([{ p: 100, b: 8, s: 2 }, { p: 101, b: 2, s: 4 }, { p: 101, b: 1, s: 0 }]);
+assert.deepStrictEqual(t.values(), { tpoc: 100, dpoc: 100 });
+t.addBracket([{ p: 101, b: 1, s: 1 }, { p: 102, b: 0, s: 12 }]);
+assert.deepStrictEqual(t.values(), { tpoc: 101, dpoc: 102 });
+t.addBracket([{ p: 102, b: 12, s: 0 }]);
+assert.deepStrictEqual(t.values(), { tpoc: 101, dpoc: 100 }, 'signed delta must aggregate before taking absolute value');
+const flat = createPocTracker();
+flat.addBracket([{ p: 1, b: 2, s: 2 }]);
+assert.equal(flat.values().dpoc, null, 'zero delta does not identify a DPOC');
+console.log('Replay TPOC and DPOC tests passed');

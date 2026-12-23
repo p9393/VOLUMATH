@@ -1,0 +1,26 @@
+// Exercises the chart's market-data handling without a browser or MT5.
+const assert = require('assert');
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+const asset = { price: 100, tickSize: 0.01 };
+const window = { VOLUMATH: { ASSETS: { USTEC: asset } } };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'chart.js'), 'utf8'), { window });
+const proto = window.VOLUMATH.CandlestickRenderer.prototype;
+const chart = { asset: 'USTEC', data: [], _resize() {}, render() {} };
+proto.setAsset.call(chart, 'USTEC');
+assert.equal(chart.data.length, 0, 'no bars must not create simulated candles');
+const start = 1700000000;
+proto.setRealBars.call(chart, [{ open: 100, high: 101, low: 99, close: 100, vol: 10, time: start }], 'USTEC');
+assert.equal(chart.data[0].fp.prices.length, 0, 'missing footprint must stay empty');
+asset.price = 1000;
+asset._lastLiveTickTime = (start + 1800) * 1000;
+proto._assimilateLiveTick.call(chart);
+assert.equal(chart.data[0].h, 101, 'a later tick must not alter a historical bar');
+asset.price = 102;
+asset._lastLiveTickTime = (start + 5) * 1000;
+proto._assimilateLiveTick.call(chart);
+assert.equal(chart.data[0].h, 102);
+assert.equal(chart.data[0].c, 102);
+assert.equal(chart.data[0].fp.prices.length, 0, 'price update must not invent footprint levels');
+console.log('Chart data test passed');

@@ -1,0 +1,27 @@
+﻿# Local artifacts
+commerciale/dist/
+commerciale/__pycache__/
+**/__pycache__/
+**/node_modules/
+**/*.log
+**/*.csv
+**/*.bak*
+**/server.bak*
+**/_backup*/
+**/_archive/
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+# Credentials and local runtime state
+.env
+.env.*
+*.pem
+*.key
+
+spese mensili familiari*.docx
+
+
+_backup*
+**/_backup*
+

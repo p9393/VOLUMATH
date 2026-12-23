@@ -115,7 +115,23 @@ void OnBookEvent(const string &symbol) {
 //+------------------------------------------------------------------+
 //| OnTimer: Tick-by-Tick con rilevamento aggressori Buyer/Seller    |
 //+------------------------------------------------------------------+
+bool IsMarketClosed() {
+   MqlDateTime dt;
+   TimeToStruct(TimeCurrent(), dt);
+   if(dt.day_of_week == 0 || dt.day_of_week == 6) return true;
+   if(SymbolInfoInteger(_Symbol, SYMBOL_TRADE_MODE) == SYMBOL_TRADE_MODE_DISABLED) return true;
+   long calc_mode = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_CALC_MODE);
+   if(calc_mode == SYMBOL_CALC_MODE_EXCH_FUTURES || calc_mode == SYMBOL_CALC_MODE_EXCH_STOCKS) {
+      long deals = 0;
+      if(SymbolInfoInteger(_Symbol, SYMBOL_SESSION_DEALS, deals) && deals == 0) return true;
+   }
+   return false;
+}
+
 void OnTimer() {
+   // WEEKEND / MARKET CLOSED GUARD: a mercati chiusi nessun tick spurio
+   if(IsMarketClosed()) return;
+
    static int retry_count = 0;
    if(socket_handle == INVALID_HANDLE || !SocketIsConnected(socket_handle)) {
       retry_count++;

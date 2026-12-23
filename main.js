@@ -1,10 +1,10 @@
 (function() {
 // ── GLOBALS ──
-let currentAsset = 'ES';
+let currentAsset = 'USTEC';
 window.VOLUMATH = window.VOLUMATH || {};
 window.VOLUMATH.currentAsset = currentAsset;
 
-let currentTF    = '5min';
+let currentTF    = 'M30';
 let isInverse    = false;
 let liveInterval = null;
 let alertInterval = null;
@@ -14,6 +14,7 @@ window.currentUser = null;
 const VM                = window.VOLUMATH;
 const ASSETS            = VM.ASSETS            || {};
 const getEVRClass       = VM.getEVRClass       || function(){ return 'neutral'; };
+const classifyEVRMetrics = VM.classifyEVRMetrics || null;
 const formatPrice       = VM.formatPrice       || function(a,v){ return (v||0).toFixed(2); };
 const formatVol         = VM.formatVol         || function(v){ return Math.abs(v).toLocaleString(); };
 const sign              = VM.sign              || function(v){ return v >= 0 ? '+' : ''; };
@@ -104,7 +105,7 @@ function updateClock() {
     el.textContent = `${dateStr} | ${timeStr} GMT`;
   }
   if (typeof updateSessionTimelineHUD === 'function') {
-    updateSessionTimelineHUD(window.VOLUMATH ? window.VOLUMATH.currentAsset : 'ES');
+    updateSessionTimelineHUD(window.VOLUMATH ? window.VOLUMATH.currentAsset : 'USTEC');
   }
 }
 setInterval(updateClock, 1000);
@@ -112,11 +113,14 @@ updateClock();
 
 // ── HELPERS ──
 function setPocStatus(s, asset) {
-  const curSym = asset || (window.VOLUMATH && window.VOLUMATH.currentAsset) || 'ES';
+  if (s && (s.pocStatus === 'GOLDEN POC' || (typeof s.confluent_poc === 'number' && s.confluent_poc > 0))) {
+    return { label: 'GOLDEN POC ★', cls: 'golden' };
+  }
+  const curSym = asset || (window.VOLUMATH && window.VOLUMATH.currentAsset) || 'USTEC';
   const d = ASSETS[curSym];
   const tickSize = (d && d.tickSize) || 0.25;
   const diff      = Math.abs((s.vpoc || 0) - (s.tpoc || 0));
-  const threshold = Math.max(tickSize * 2.0, Math.abs((s.high || 0) - (s.low || 0)) * 0.005);
+  const threshold = Math.max(tickSize * 8.0, Math.abs((s.high || 0) - (s.low || 0)) * 0.01);
   if (diff <= threshold)     return { label: 'GOLDEN POC ★', cls: 'golden'   };
   if (diff <= threshold * 3) return { label: 'ALIGNED',      cls: 'positive' };
   return                            { label: 'DIVERGENT',    cls: 'negative' };
@@ -192,9 +196,11 @@ function updateTopHeaderTelemetry(asset) {
 
   const topPrice = document.getElementById('topLivePrice');
   if (topPrice) {
-    const deltaPct = ((s.delta || 0) / 1000).toFixed(2);
-    const signPct = deltaPct >= 0 ? '+' : '';
-    topPrice.innerHTML = `$${formatPrice(asset, d.price)} <span style="font-size:10px; color:${deltaPct >= 0 ? 'var(--color-green)' : 'var(--color-red)'}">(${signPct}${deltaPct}%)</span>`;
+    const refOpen = (typeof s.open === 'number' && s.open > 0) ? s.open : ((d.prevClose && d.prevClose > 0) ? d.prevClose : d.price);
+    const pricePctNum = (refOpen > 0 && d.price > 0) ? (((d.price - refOpen) / refOpen) * 100) : 0;
+    const pricePct = pricePctNum.toFixed(2);
+    const signPct = pricePctNum >= 0 ? '+' : '';
+    topPrice.innerHTML = `$${formatPrice(asset, d.price)} <span style="font-size:10px; color:${pricePctNum >= 0 ? 'var(--color-green)' : 'var(--color-red)'}" title="Variazione % rispetto ad Open Sessione (${formatPrice(asset, refOpen)})">(${signPct}${pricePct}%)</span>`;
   }
 
   const topVwap = document.getElementById('topLiveVwap');
@@ -206,29 +212,52 @@ function updateTopHeaderTelemetry(asset) {
   if (topDelta) {
     topDelta.textContent = (s.delta >= 0 ? '+' : '') + formatVol(s.delta);
     topDelta.className = 't-val delta-val ' + (s.delta >= 0 ? 'positive' : 'negative');
+    topDelta.title = s._isCfdProxy
+      ? 'CFD Price-Flow Proxy (spostamento lineare Bid cumulato su sessione, privo di tape scambi reali)'
+      : 'Net Aggressive Volume Delta di sessione';
   }
 
   const profileLbl = document.getElementById('profileTimeframeLabel');
   if (profileLbl) {
-    profileLbl.textContent = `${currentTF || '10m'} Profile`;
+    profileLbl.textContent = `${currentTF || 'M30'} Profile`;
   }
 
   const obsTitle = document.getElementById('obsidianAssetTitle');
   if (obsTitle) {
-    obsTitle.textContent = asset === 'US500' ? 'ES Z4' : asset;
+    obsTitle.textContent = asset === 'USTEC' ? 'USTEC — Nasdaq 100 Cash (MT5)' : asset;
   }
   const obsTf = document.getElementById('obsidianTfPill');
   if (obsTf) {
-    obsTf.textContent = currentTF || '5min';
+    obsTf.textContent = currentTF || 'M30';
   }
 
   const sessBadge = document.getElementById('sessionHeaderBadge');
   if (sessBadge) {
-    const cd = (window.tpoRenderer && window.tpoRenderer.cloudData) ? window.tpoRenderer.cloudData : null;
+    const cd = (window.tpoRenderer && window.tpoRenderer.asset === asset && window.tpoRenderer.cloudData) ? window.tpoRenderer.cloudData : null;
     const dateStr = s.sessionDate || (cd ? cd.sessionDate : '');
     const activeLabel = cd ? cd.activeSliceLabel : 'A';
     const activeTime = cd ? cd.activeTimeStr : '00:00';
     sessBadge.textContent = `SESSION: ${dateStr} [00:00 → ${activeTime} (${activeLabel})]`;
+  }
+
+  // ── RANGE TOTALE ODIERNO (MT5 HIGH - LOW DALLE 00:00 AD ADESSO) ──
+  const rangeValEl = document.getElementById('sessionRangeVal');
+  if (rangeValEl) {
+    const cd = (window.tpoRenderer && window.tpoRenderer.asset === asset && window.tpoRenderer.cloudData) ? window.tpoRenderer.cloudData : null;
+    let sHigh = (typeof s.high === 'number' && s.high > 0) ? s.high : (cd && typeof cd.sessionHigh === 'number' ? cd.sessionHigh : 0);
+    let sLow = (typeof s.low === 'number' && s.low > 0) ? s.low : (cd && typeof cd.sessionLow === 'number' ? cd.sessionLow : 0);
+    if (d.price) {
+      if (sHigh === 0 || d.price > sHigh) sHigh = d.price;
+      if (sLow === 0 || d.price < sLow) sLow = d.price;
+    }
+    if (sHigh > 0 && sLow > 0 && sHigh >= sLow) {
+      const sRange = sHigh - sLow;
+      rangeValEl.textContent = `${sRange.toFixed(2)} pt`;
+      const extremesEl = document.getElementById('sessionExtremesVal');
+      if (extremesEl) {
+        extremesEl.textContent = `(${formatPrice(asset, sLow)} - ${formatPrice(asset, sHigh)})`;
+      }
+    }
   }
 }
 
@@ -242,69 +271,74 @@ function renderFootprintLadder(asset) {
   const s = d.sessions[0];
   if (!s || !s.footprint) return;
 
-  const fp = s.footprint;
-  // 1. SINCRONIZZAZIONE PERFETTA LINEA DEL PREZZO LIVE (Chart <-> Ladder)
-  // Il prezzo dell'Order Flow Footprint Delta cammina in perfetto sincronismo con il chart dell'asset selezionato
-  if (window.tpoRenderer && window.tpoRenderer.asset === asset && typeof window.tpoRenderer.livePrice === 'number' && window.tpoRenderer.livePrice > 0) {
-    d.price = window.tpoRenderer.livePrice;
-  }
-  const curPrice = d.price;
-  const tickSize = d.tickSize || 0.25;
+  const curPrice = d.price || 0;
   const dec = d.digits || 2;
+  const binStep = d.gridStep || 1.0;
+  const snappedCurPrice = curPrice > 0 ? Math.round(curPrice / binStep) * binStep : 0;
+  const curPriceKey = snappedCurPrice.toFixed(dec);
 
-  // 2. SINCRONIZZAZIONE PERFETTA GOLDEN POC (Chart <-> Ladder)
-  // Il Golden POC coincide matematicamente in entrambi gli strumenti per l'asset attivo
-  const goldenPocVal = (window.tpoRenderer && window.tpoRenderer.asset === asset && window.tpoRenderer.cloudData && typeof window.tpoRenderer.cloudData.pocPrice === 'number')
-    ? window.tpoRenderer.cloudData.pocPrice
-    : (s.vpoc || curPrice);
-  s.vpoc = goldenPocVal;
-  s.tpoc = goldenPocVal;
-  s.dpoc = goldenPocVal;
-
-  const goldenPocKey = goldenPocVal.toFixed(dec);
-  const curPriceKey = curPrice.toFixed(dec);
-
-  // Garantisce che il livello del Golden POC e del prezzo live siano presenti nel footprint
-  if (!fp[goldenPocKey]) {
-    fp[goldenPocKey] = { v: 6400, b: 3300, s: 3100 };
-  }
-  if (!fp[curPriceKey]) {
-    fp[curPriceKey] = { v: 240, b: 120, s: 120 };
-  }
-
-  const fpKeys = Object.keys(fp);
-  if (fpKeys.length === 0) return;
-  fpKeys.sort((a, b) => parseFloat(b) - parseFloat(a));
-
-  // 3. Calcola maxVol garantendo che goldenPocKey sia il picco assoluto
-  let maxVol = 1;
-  fpKeys.forEach(k => {
-    if (k !== goldenPocKey) {
-      const item = fp[k];
-      const v = item ? (item.v || ((item.b || 0) + (item.s || 0))) : 0;
-      if (v > maxVol) maxVol = v;
+  // Throttling ad alte prestazioni: evita di ricreare elementi DOM 12 volte al secondo
+  const now = Date.now();
+  if (window._lastLadderRender && (now - window._lastLadderRender < 120)) {
+    const prevActive = container.querySelector('.active-price-row');
+    const newActive = container.querySelector(`[data-price="${curPriceKey}"]`);
+    if (prevActive !== newActive) {
+      if (prevActive) prevActive.classList.remove('active-price-row');
+      if (newActive) newActive.classList.add('active-price-row');
     }
-  });
-
-  if (!fp[goldenPocKey].v || fp[goldenPocKey].v <= maxVol) {
-    fp[goldenPocKey].v = Math.round(maxVol * 1.35);
+    return;
   }
-  maxVol = fp[goldenPocKey].v;
+  window._lastLadderRender = now;
 
-  const vpocKey = goldenPocKey;
-  const isGoldenPoc = true; // Coincidenza garantita al 100%
+  const fp = s.footprint;
+  const fpKeysAll = Object.keys(fp);
+  if (fpKeysAll.length === 0) return;
 
-  let closestKey = curPriceKey;
-  if (!fp[closestKey]) {
-    let minPriceDiff = Infinity;
-    fpKeys.forEach(k => {
-      const pDiff = Math.abs(parseFloat(k) - curPrice);
-      if (pDiff < minPriceDiff) {
-        minPriceDiff = pDiff;
-        closestKey = k;
-      }
-    });
+  // 2. SINCRONIZZAZIONE FEDELE GOLDEN POC (Chart <-> Ladder) senza MAI mutare i dati reali MT5!
+  const goldenPocVal = (typeof s.confluent_poc === 'number' && s.confluent_poc > 0)
+    ? s.confluent_poc
+    : ((typeof s.vpoc === 'number' && s.vpoc > 0) ? s.vpoc : (window.tpoRenderer && window.tpoRenderer.cloudData ? window.tpoRenderer.cloudData.pocPrice : curPrice));
+
+  fpKeysAll.sort((a, b) => parseFloat(b) - parseFloat(a));
+
+  // Trova le righe reali più vicine per GOLDEN POC e Prezzo Live (zero righe finte 0/0)
+  let vpocKey = fpKeysAll[0];
+  let minPocDiff = Infinity;
+  let closestKey = fpKeysAll[0];
+  let minPriceDiff = Infinity;
+  let maxVol = 1;
+
+  for (let i = 0; i < fpKeysAll.length; i++) {
+    const k = fpKeysAll[i];
+    const pVal = parseFloat(k);
+    const item = fp[k];
+    const v = item ? (item.v || ((item.b || 0) + (item.s || 0))) : 0;
+    if (v > maxVol) maxVol = v;
+
+    if (goldenPocVal > 0) {
+      const pocDiff = Math.abs(pVal - goldenPocVal);
+      if (pocDiff < minPocDiff) { minPocDiff = pocDiff; vpocKey = k; }
+    }
+    if (curPrice > 0) {
+      const pDiff = Math.abs(pVal - curPrice);
+      if (pDiff < minPriceDiff) { minPriceDiff = pDiff; closestKey = k; }
+    }
   }
+
+  // Finestra ad alte prestazioni (max 180 righe centrate attorno al prezzo live, sempre includendo VPOC)
+  let fpKeys = fpKeysAll;
+  if (fpKeysAll.length > 180) {
+    const cIdx = Math.max(0, fpKeysAll.indexOf(closestKey));
+    const startIdx = Math.max(0, cIdx - 88);
+    const endIdx = Math.min(fpKeysAll.length, startIdx + 176);
+    fpKeys = fpKeysAll.slice(startIdx, endIdx);
+    if (vpocKey && !fpKeys.includes(vpocKey)) {
+      fpKeys.push(vpocKey);
+      fpKeys.sort((a, b) => parseFloat(b) - parseFloat(a));
+    }
+  }
+
+  const isGoldenPoc = true;
 
   let html = '';
   fpKeys.forEach(k => {
@@ -320,15 +354,13 @@ function renderFootprintLadder(asset) {
     const isBuyImb = (ask >= 3 * Math.max(1, bid) && ask >= imbMin);
     const isSellImb = (bid >= 3 * Math.max(1, ask) && bid >= imbMin);
 
-    // Exactly one active current price row (LTP)
     const isActive = (k === closestKey);
-    // Exactly one VPOC row
     const isVpoc = (k === vpocKey);
 
-    // Mini bar metrics
     const volPct = Math.min(100, Math.round((vol / maxVol) * 100));
     const deltaPct = Math.min(100, Math.round((Math.abs(delta) / maxVol) * 100));
     const pFormatted = formatPrice(asset, p);
+    const ltpFormatted = curPrice > 0 ? formatPrice(asset, curPrice) : pFormatted;
 
     const rowClasses = [
       'ladder-row',
@@ -337,8 +369,8 @@ function renderFootprintLadder(asset) {
     ].filter(Boolean).join(' ');
 
     html += `
-      <div class="${rowClasses}" data-price="${p}">
-        ${isActive ? `<span class="active-price-badge-floating">● LTP $${pFormatted}</span>` : ''}
+      <div class="${rowClasses}" data-price="${k}">
+        ${isActive ? `<span class="active-price-badge-floating">● LTP $${ltpFormatted}</span>` : ''}
         ${isVpoc ? `<span class="ladder-poc-badge ${isGoldenPoc ? 'golden-beam' : ''}">${isGoldenPoc ? '★ GOLDEN POC' : '★ VPOC'}</span>` : ''}
         
         <!-- BID CELL (Aggressive Sellers into Bid) -->
@@ -349,6 +381,11 @@ function renderFootprintLadder(asset) {
         <!-- ASK CELL (Aggressive Buyers into Ask) -->
         <div class="ladder-cell ask-cell">
           ${isBuyImb ? `<span class="imbalance-buy-badge">${formatVol(ask)}</span>` : formatVol(ask)}
+        </div>
+
+        <!-- PREZZO CELL (Price Level) -->
+        <div class="ladder-cell price-cell ${isActive ? 'active-p' : ''} ${isVpoc ? 'vpoc-p' : ''}">
+          ${pFormatted}
         </div>
 
         <!-- DELTA CELL (Net Order Flow Imbalance) -->
@@ -368,15 +405,15 @@ function renderFootprintLadder(asset) {
 
   container.innerHTML = html;
 
-  // Center active price level in ladder scroll
+  // Center active price level in ladder scroll (scorrimento istantaneo senza thrashing di animazioni)
   const activeEl = container.querySelector('.active-price-row');
   if (activeEl && !window._ladderUserScrolled) {
     const targetScroll = activeEl.offsetTop - (container.clientHeight / 2) + 12;
-    container.scrollTo({ top: targetScroll, behavior: 'smooth' });
+    container.scrollTop = targetScroll;
   }
 
   const summary = document.getElementById('ladderSummary');
-  if (summary) summary.textContent = `${asset} ORDER FLOW ACTIVE · ${fpKeys.length} LEVELS`;
+  if (summary) summary.textContent = `${asset} ORDER FLOW ACTIVE · ${fpKeysAll.length} LEVELS`;
 }
 
 // ── REAL-TIME LEVEL 2 DOM DEPTH INTEGRATION ──
@@ -386,19 +423,28 @@ window.updateDOMDepth = function(depthMsg) {
   const asks = depthMsg.asks || [];
   if (!bids.length && !asks.length) return;
 
+  const isSynthetic = !!depthMsg.synthetic;
   const domTxt = document.getElementById('connDomTxt');
-  if (domTxt) domTxt.textContent = `${bids.length}x${asks.length} L2 DOM`;
+  if (domTxt) {
+    domTxt.textContent = isSynthetic ? `${bids.length}x${asks.length} STIMA BOOK (NO L2)` : `${bids.length}x${asks.length} L2 DOM`;
+  }
 
-  // Calculate resting wall pressure
-  const totalBidLiq = bids.reduce((acc, b) => acc + (b.size || 0), 0);
-  const totalAskLiq = asks.reduce((acc, a) => acc + (a.size || 0), 0);
-  
   const d = ASSETS[currentAsset];
   if (d && d.sessions && d.sessions[0]) {
     const s = d.sessions[0];
-    const liqImbalance = Math.round(totalBidLiq - totalAskLiq);
-    s.cumWall = liqImbalance;
-    s.sWall = liqImbalance >= 0 ? 'BUY ABSORPTION WALL' : 'SELL RESISTANCE WALL';
+    s._depthSynthetic = isSynthetic;
+    if (!isSynthetic) {
+      const totalBidLiq = bids.reduce((acc, b) => acc + (Array.isArray(b) ? Number(b[1] || 0) : Number(b.size || b.volume || 0)), 0);
+      const totalAskLiq = asks.reduce((acc, a) => acc + (Array.isArray(a) ? Number(a[1] || 0) : Number(a.size || a.volume || 0)), 0);
+      const liqImbalance = Math.round(totalBidLiq - totalAskLiq);
+      s.cumWall = liqImbalance;
+      s.sWall = liqImbalance >= 0 ? 'BUY ABSORPTION WALL' : 'SELL RESISTANCE WALL';
+    } else {
+      // Broker CFD privo di MarketBook reale: non sovrascrivere il Level Wall del profilo con la curva finta
+      const profWall = Number(s.wall || 0);
+      s.cumWall = profWall;
+      s.sWall = profWall >= 0 ? 'BUY LEVEL WALL (CFD)' : 'SELL LEVEL WALL (CFD)';
+    }
     safe('sWall', el => el.textContent = s.sWall);
     safe('sCumWall', el => {
       el.textContent = `${sign(s.cumWall)}${formatVol(s.cumWall)}`;
@@ -407,21 +453,27 @@ window.updateDOMDepth = function(depthMsg) {
   }
 };
 
-// ── MASTER SESSION TIMELINE HUD SYNCHRONIZER (00:00 -> 23:00 PROGRESSION) ──
+// ── MASTER SESSION TIMELINE HUD SYNCHRONIZER (00:00 -> 23:30 BROKER MT5) ──
 function updateSessionTimelineHUD(asset) {
-  const now = new Date();
-  const totalMins = now.getHours() * 60 + now.getMinutes();
-  const sessionTotalMins = 23 * 60; // 00:00 to 23:00 CME Close (1380 mins)
-  const pct = Math.min(100, Math.max(0, (totalMins / sessionTotalMins) * 100));
+  const cd = (window.tpoRenderer && window.tpoRenderer.cloudData) ? window.tpoRenderer.cloudData : null;
+  let curIdx = 0;
+  let timeStr = '';
 
-  const curIdx = Math.min(45, Math.max(0, Math.floor(totalMins / 30)));
-  const curLabel = curIdx < 26 
-    ? String.fromCharCode(65 + curIdx) 
+  if (cd && typeof cd.lastBracketIdx === 'number' && cd._isRealData) {
+    curIdx = Math.min(47, Math.max(0, cd.lastBracketIdx));
+    timeStr = cd.activeTimeStr || `${String(Math.floor(curIdx / 2)).padStart(2, '0')}:${curIdx % 2 === 0 ? '00' : '30'}`;
+  } else {
+    const now = new Date();
+    const brokerHour = (now.getUTCHours() + 2) % 24;
+    const totalMins = brokerHour * 60 + now.getUTCMinutes();
+    curIdx = Math.min(47, Math.max(0, Math.floor(totalMins / 30)));
+    timeStr = `${String(brokerHour).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`;
+  }
+
+  const pct = Math.min(100, Math.max(0, (curIdx / 47) * 100));
+  const curLabel = curIdx < 26
+    ? String.fromCharCode(65 + curIdx)
     : ('A' + String.fromCharCode(65 + (curIdx - 26)));
-
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  const timeStr = `${hh}:${mm}`;
 
   safe('stlProgressFill', el => el.style.width = pct.toFixed(1) + '%');
   safe('stlLiveNeedle', el => el.style.left = pct.toFixed(1) + '%');
@@ -434,23 +486,28 @@ function updateSessionTimelineHUD(asset) {
 function updateTopologicalCockpit(asset, d, s, curP) {
   if (!window.VOLUMATH || typeof window.VOLUMATH.computeTopologicalClassification !== 'function') return;
 
-  const topo = window.VOLUMATH.computeTopologicalClassification(d, s, curP);
+  const topo = d.topology || window.VOLUMATH.computeTopologicalClassification(d, s, curP);
   if (!topo) return;
 
   // 1. Spotlight Banner Attivo
   safe('topActiveBadge', el => el.textContent = `● IN FORMAZIONE LIVE (${topo.confidence}%)`);
-  safe('topActiveConf', el => el.textContent = `${topo.confidence}% CONFIDENZA`);
+  const orderedScores = Object.values(topo.scores || {}).sort((a, b) => b - a);
+  const profileUnavailable = topo.metrics && !topo.metrics.profileAvailable;
+  const uncertain = orderedScores.length > 1 && orderedScores[0] - orderedScores[1] < 8;
+  safe('topActiveConf', el => el.textContent = `${topo.confidence}% PUNTEGGIO${profileUnavailable ? ' · PROFILO INSUFFICIENTE' : uncertain ? ' · INCERTA' : ''}`);
   safe('topActiveName', el => el.textContent = topo.name);
   safe('topActiveDesc', el => el.textContent = topo.desc);
-  safe('topActiveActionText', el => el.textContent = topo.action);
+  safe('topActiveActionText', el => el.textContent = profileUnavailable
+    ? 'DATI INSUFFICIENTI — Attendere un footprint più completo.'
+    : uncertain ? 'LETTURA INCERTA — Attendere conferme sulla struttura.' : topo.action);
 
-  // 2. I 5 Archetipi Topologici (Tutti visibili, quello attivo si accende/illumina)
-  const archetypes = ['ellipsoid', 'ribbon', 'hourglass', 'funnel', 'nebula'];
+  // 2. I 7 Archetipi Topologici (Tutti visibili, quello attivo si accende/illumina)
+  const archetypes = ['ellipsoid', 'ribbon', 'hourglass', 'funnel', 'trilobe', 'diamond', 'nebula'];
   archetypes.forEach(key => {
     const score = (topo.scores && typeof topo.scores[key] === 'number') ? topo.scores[key] : 0;
     const isActive = (key === topo.active);
 
-    safe(`topPct_${key}`, el => el.textContent = `${score}%`);
+    safe(`topPct_${key}`, el => el.textContent = `${Math.round(score)}%`);
     safe(`topSt_${key}`, el => el.textContent = isActive ? 'ATTIVO' : 'STANDBY');
     safe(`topItem_${key}`, el => {
       el.classList.toggle('active', isActive);
@@ -467,12 +524,98 @@ function updateTopologicalCockpit(asset, d, s, curP) {
   safe('hudShapeLetter', el => el.textContent = topo.symbol);
   safe('hudShapeDesc', el => {
     el.textContent = `${topo.name.replace(/^[^\w\s]*\s*/, '')} (${topo.confidence}%)`;
+    const pill = el.parentElement;
+    if (pill) {
+      if (topo.name.includes('RIALZISTA')) {
+        pill.style.borderColor = 'rgba(0, 245, 200, 0.50)';
+        pill.style.background = 'rgba(0, 245, 200, 0.12)';
+        el.style.color = '#00f5c8';
+      } else if (topo.name.includes('RIBASSISTA')) {
+        pill.style.borderColor = 'rgba(255, 0, 127, 0.50)';
+        pill.style.background = 'rgba(255, 0, 127, 0.12)';
+        el.style.color = '#ff007f';
+      } else {
+        pill.style.borderColor = 'rgba(255, 215, 0, 0.40)';
+        pill.style.background = 'rgba(255, 215, 0, 0.10)';
+        el.style.color = '#ffd700';
+      }
+    }
   });
 }
 
-// ── UPDATE UI ──
+// ── JARVIS RADAR CONVERGENZA MULTI-FATTORE ULTRA-LIGHT (ZERO-OVERHEAD <0.002ms) ──
+let _lastRadarHash = '';
+window._currentRadarState = null;
+
+// Il radar mostra la stessa convergenza pubblicata dal gateway a Jarvis.
+let _gatewayRadar = null;
+let _gatewayRadarAt = 0;
+let _gatewayRadarPending = false;
+function refreshGatewayRadar() {
+  if (_gatewayRadarPending || Date.now() - _gatewayRadarAt < 1000) return;
+  _gatewayRadarPending = true;
+  fetch('/api/cloud', { cache: 'no-store', signal: AbortSignal.timeout(4000) })
+    .then(response => { if (!response.ok) throw new Error('gateway'); return response.json(); })
+    .then(data => { _gatewayRadar = data; _gatewayRadarAt = Date.now(); })
+    .catch(() => { _gatewayRadar = null; _gatewayRadarAt = Date.now(); })
+    .finally(() => { _gatewayRadarPending = false; });
+}
+
+function renderGatewayRadar() {
+  refreshGatewayRadar();
+  const data = Date.now() - _gatewayRadarAt < 5000 ? _gatewayRadar : null;
+  const convergence = data && data.convergence;
+  const valid = !!(data && data.quality && data.quality.operable && convergence);
+  const factors = valid ? (convergence.factors || {}) : {};
+  const entries = [ ['Order Flow & Delta', 'order_flow'], ['Dalton Value Area 70%', 'dalton_structure'],
+    ['MT5 Live Bracket Regime', 'mt5_bracket'], ['Dislocamento Golden VPOC', 'poc_offset'] ];
+  const label = valid ? convergence.status : 'DATI NON OPERATIVI';
+  const bullCount = valid ? convergence.bull_count : 0;
+  const bearCount = valid ? convergence.bear_count : 0;
+  window._currentRadarState = { bullCount, bearCount, statusText: label, factors: entries.map(([name, key], i) => {
+    const value = Number(factors[key] || 0);
+    return { name: `${i + 1}. ${name}`, desc: valid ? 'Dati gateway MT5' : 'In attesa di dati operativi',
+      val: valid ? (value > 0 ? 'BUY' : value < 0 ? 'SELL' : 'NEUTRALE') : 'NON DISPONIBILE',
+      state: value > 0 ? 'bull' : value < 0 ? 'bear' : 'neutral' };
+  }) };
+  const mode = valid && convergence.direction === 'LONG' ? 'bull' : valid && convergence.direction === 'SHORT' ? 'bear' : 'scan';
+  const badge = document.getElementById('jarvisSignalBadge');
+  const dot = document.getElementById('jarvisSignalDot');
+  const icon = document.getElementById('jarvisSignalIcon');
+  const text = document.getElementById('jarvisSignalStatusText');
+  if (!badge || !dot || !icon || !text) return;
+  badge.classList.toggle('bull-active', mode === 'bull');
+  badge.classList.toggle('bear-active', mode === 'bear');
+  dot.classList.toggle('bull-pulse', mode === 'bull');
+  dot.classList.toggle('bear-pulse', mode === 'bear');
+  dot.classList.toggle('radar-scan', mode === 'scan');
+  icon.textContent = mode === 'bull' ? '▲' : mode === 'bear' ? '▼' : '⚡';
+  text.textContent = label;
+}
+
+function updateJarvisMultiFactorConvergence(asset, d, s) {
+  renderGatewayRadar();
+}
+
+window.updateJarvisConvergenceBadge = function() {
+  const cur = (window.VOLUMATH && window.VOLUMATH.currentAsset) || window.currentAsset || 'USTEC';
+  const a = ASSETS[cur];
+  if (a && a.sessions && a.sessions[0]) {
+    updateJarvisMultiFactorConvergence(cur, a, a.sessions[0]);
+  }
+};
+
+// ── UPDATE UI (CON THROTTLING ANTI-SFARFALLIO A 10 FPS) ──
+let _lastUIUpdateTimestamp = 0;
 function updateUI(asset) {
-  if (asset !== window.VOLUMATH.currentAsset) {
+  const now = Date.now();
+  if (now - _lastUIUpdateTimestamp < 100) {
+    return; // Limita aggiornamenti DOM a max 10 FPS per eliminare radicalmente qualsiasi sfarfallio
+  }
+  _lastUIUpdateTimestamp = now;
+
+  const activeSym = (window.VOLUMATH && window.VOLUMATH.currentAsset) || window.currentAsset || currentAsset;
+  if (asset !== activeSym) {
     return;
   }
   const d = ASSETS[asset];
@@ -484,42 +627,68 @@ function updateUI(asset) {
   updateSessionTimelineHUD(asset);
   renderFootprintLadder(asset);
   updateTopologicalCockpit(asset, d, s, d.price);
+  updateJarvisMultiFactorConvergence(asset, d, s);
 
   safe('currentPrice', el => el.textContent = formatPrice(asset, d.price));
 
-  // EVR
-  const evrClass = getEVRClass(s.evr);
+  // EVR (stessa fisica microstrutturale di engine.classifyEVRMetrics: in assorbimento vince il lato passivo)
+  const evrInfo = classifyEVRMetrics ? classifyEVRMetrics(s) : null;
+  let evrClass = getEVRClass(s.evr);
+  if (evrClass === 'neutral' && evrInfo) evrClass = evrInfo.cls;
   safe('evrBanner', el => {
     el.style.borderColor = evrClass === 'accum' ? 'rgba(0,230,118,.3)' : evrClass === 'distrib' ? 'rgba(255,23,68,.3)' : 'rgba(255,215,0,.25)';
   });
   safe('evrValue', el => {
-    el.textContent = s.evr;
-    el.style.color = evrClass === 'accum' ? 'var(--green)' : evrClass === 'distrib' ? 'var(--red)' : 'var(--gold)';
-  });
-  const eff = Math.min(s.effort, 100);   // clamp display to 100%
-  const res = Math.min(s.result, 100);
-  safe('effortBar', el => el.style.width = eff + '%');
-  safe('resultBar', el => el.style.width = res + '%');
-  safe('effortNum', el => el.textContent = eff.toFixed(0) + '%');
-  safe('resultNum', el => el.textContent = res.toFixed(0) + '%');
-
-  // Efficienza Quantistica E/R (Massa Volumetrica vs Dislocamento Prezzo)
-  const erRatio = (eff / Math.max(1, res)).toFixed(2);
-  safe('evrRatioVal', el => {
-    let desc = 'ROTAZIONE NEUTRA';
+    let raw = String(s.evr || '').trim();
+    let txt = raw;
     let col = '#ffd700';
-    if (erRatio >= 1.25) {
-      desc = 'ASSORBIMENTO QUANTISTICO ⚡';
-      col = '#00f5c8';
-    } else if (erRatio <= 0.85) {
-      desc = 'ESPANSIONE DIREZIONALE 🚀';
-      col = '#00e676';
+
+    const ofReg = s.orderFlowRegime || s.order_flow || '';
+    if (raw.startsWith('EvR Density') || raw.startsWith('EvR Analysis')) {
+      if (evrInfo) {
+        txt = evrInfo.label;
+        col = evrInfo.color;
+      } else {
+        txt = 'ROTAZIONE NEUTRA ⚖️';
+      }
+    } else if (ofReg && (ofReg.includes('BUYING') || ofReg.includes('SELLING'))) {
+      txt = ofReg.replace('ORDER FLOW REGIME:', '').replace(/\[.*\]/, '').trim() + ' ⚡';
+      col = ofReg.includes('BUYING') ? '#00f5c8' : '#ff1744';
+    } else if (raw) {
+      txt = raw;
+      col = evrClass === 'accum' ? '#00f5c8' : evrClass === 'distrib' ? '#ff1744' : '#ffd700';
+    } else if (evrInfo) {
+      txt = evrInfo.label;
+      col = evrInfo.color;
     } else {
-      desc = (s.instDelta >= 0) ? 'ACCUMULO ISTITUZIONALE' : 'DISTRIBUZIONE ISTITUZIONALE';
-      col = (s.instDelta >= 0) ? '#00e676' : '#ff1744';
+      txt = 'ROTAZIONE NEUTRA ⚖️';
     }
-    el.textContent = `E/R ${erRatio} (${desc})`;
+
+    el.textContent = txt;
     el.style.color = col;
+    el.style.borderColor = col.includes('#') ? `${col}55` : 'rgba(0,245,200,0.35)';
+  });
+
+  // Valori Wyckoff REALI (Percentuali relative alla media mobile 5-sessioni di MT5)
+  const rawEff = evrInfo ? evrInfo.effVal : ((typeof s.effort === 'number' && s.effort > 0) ? s.effort : 100);
+  const rawRes = evrInfo ? evrInfo.resVal : ((typeof s.result === 'number' && s.result > 0) ? s.result : 100);
+
+  // Visualizzazione numerica reale integrale
+  safe('effortNum', el => el.textContent = Math.round(rawEff) + '%');
+  safe('resultNum', el => el.textContent = Math.round(rawRes) + '%');
+
+  // Barre di progresso scalate su base 180% (100% = media normale, 180% = picco eccezionale)
+  const maxScale = 180;
+  const barEffWidth = Math.min(100, Math.max(5, Math.round((rawEff / maxScale) * 100)));
+  const barResWidth = Math.min(100, Math.max(5, Math.round((rawRes / maxScale) * 100)));
+  safe('effortBar', el => el.style.width = barEffWidth + '%');
+  safe('resultBar', el => el.style.width = barResWidth + '%');
+
+  // Rapporto Sforzo / Risultato Wyckoff E/R reale unificato
+  const erRatio = evrInfo ? evrInfo.erRatio.toFixed(2) : (rawEff / Math.max(1, rawRes)).toFixed(2);
+  safe('evrRatioVal', el => {
+    el.innerHTML = evrInfo ? evrInfo.ratioHtml : `E/R ${erRatio} (<span style="color:#ffd700;font-weight:900">ROTAZIONE</span> NEUTRA ⚖️)`;
+    el.style.color = '#cbd5e1';
   });
 
   // Engine Audit
@@ -528,14 +697,17 @@ function updateUI(asset) {
   safe('divergence', el => el.textContent = '×' + (s.rawDelta !== 0 ? Math.abs(s.instDelta / s.rawDelta).toFixed(1) : '∞'));
   safe('quality', el => el.textContent = (s.quality || 0).toFixed(1) + ' ★');
   safe('dedupRate', el => el.textContent = (s.dedup || 0).toFixed(1) + '%');
-  safe('logMult', el => el.textContent = `×${d.logMult} (${asset})`);
+  safe('intensity', el => el.textContent = (s.intensity || 4.5).toFixed(1));
+  safe('logMult', el => el.textContent = s._isCfdProxy ? `LIN 0.10p (${asset})` : `EXCHANGE (${asset})`);
 
   const totalFlow = Math.abs(s.rawDelta) + Math.abs(s.instDelta) || 1;
   const rawRetPct = (Math.abs(s.rawDelta) / totalFlow) * 100;
   const retPct = Math.round(rawRetPct);
   const instPct = 100 - retPct;
-  const retLabel = retPct < 16 ? `${formatVol(s.rawDelta)}` : `Retail ${formatVol(s.rawDelta)}`;
-  const instLabel = instPct < 22 ? `${formatVol(s.instDelta)}` : `Istituzionali ${formatVol(s.instDelta)} (${instPct}%)`;
+  const retTag = s._isCfdProxy ? 'Micro' : 'Retail';
+  const instTag = s._isCfdProxy ? 'Impulsi' : 'Istituzionali';
+  const retLabel = retPct < 16 ? `${formatVol(s.rawDelta)}` : `${retTag} ${formatVol(s.rawDelta)}`;
+  const instLabel = instPct < 22 ? `${formatVol(s.instDelta)}` : `${instTag} ${formatVol(s.instDelta)} (${instPct}%)`;
 
   safe('ivrRetail', el => { 
     el.style.width = Math.max(10, Math.min(90, retPct)) + '%'; 
@@ -553,14 +725,15 @@ function updateUI(asset) {
     el.style.color = s.quality >= 0.8 ? 'var(--green)' : s.quality >= 0.5 ? 'var(--gold)' : 'var(--red)';
   });
 
-  // Wall (Bi-directional zero-centered institutional gauge)
-  const wall = s.wall;
+  // Wall (Bi-directional zero-centered Level Wall gauge: scala calibrata sul picco sbilancio per livello)
+  const wall = s.wall || 0;
+  const wallRefScale = Math.max(500, Math.min(3000, Math.round(Math.abs(s.vol || 100000) * 0.008)));
   safe('cumWallVal', el => {
-    el.textContent  = sign(wall) + wall;
+    el.textContent  = sign(wall) + formatVol(wall);
     el.className    = 'wg-value ' + (wall >= 0 ? 'positive' : 'negative');
   });
   safe('wallGaugeFill', el => {
-    const halfPct = Math.min(Math.abs(wall) / 1000 * 50, 48); // max 48% to leave breathing room
+    const halfPct = Math.min((Math.abs(wall) / wallRefScale) * 50, 48); // max 48% to leave breathing room
     if (wall >= 0) {
       el.style.left = '50%';
       el.style.right = 'auto';
@@ -578,7 +751,7 @@ function updateUI(asset) {
   safe('wallAbsorptionType', el => {
     el.textContent = wall >= 0 ? 'BUY ABSORPTION WALL' : 'SELL RESISTANCE WALL';
   });
-  safe('wallNote', el => el.textContent = wall > 500 ? 'MURO RADDOPPIATO ⚡' : wall > 0 ? 'BUY WALL ATTIVO' : wall < -300 ? 'SELL WALL FORTE ⚠' : 'SELL WALL');
+  safe('wallNote', el => el.textContent = wall > (wallRefScale * 0.5) ? 'BUY WALL FORTE ⚡' : wall > 0 ? 'BUY WALL ATTIVO' : wall < -(wallRefScale * 0.5) ? 'SELL WALL FORTE ⚠' : 'SELL WALL');
 
   // Flow
   const flow = s.delta;
@@ -660,168 +833,125 @@ function updateUI(asset) {
     });
   });
 
-  // ── VALUE AREA 70% & POC TRINITY CONVERGENCE (MATEMATICA NUVOLA 3D) ──
-  const vah = (window.tpoRenderer && window.tpoRenderer.cloudData && typeof window.tpoRenderer.cloudData.vahPrice === 'number')
-    ? window.tpoRenderer.cloudData.vahPrice
-    : (s.vah || (s.high - ((s.high - s.low) * 0.25)));
-  const val = (window.tpoRenderer && window.tpoRenderer.cloudData && typeof window.tpoRenderer.cloudData.valPrice === 'number')
-    ? window.tpoRenderer.cloudData.valPrice
-    : (s.val || (s.low + ((s.high - s.low) * 0.25)));
-  s.vah = vah;
-  s.val = val;
+  // ── 70% FAIR VALUE VAULT & GOLDEN POC 3D (ARCHITETTURA QUANTISTICA NUVOLA) ──
+  const curP = d.price;
+  const vah = (typeof s.vah === 'number' && s.vah > 0)
+    ? s.vah
+    : ((window.tpoRenderer && window.tpoRenderer.cloudData && typeof window.tpoRenderer.cloudData.vahPrice === 'number') ? window.tpoRenderer.cloudData.vahPrice : (curP + 15));
+  const val = (typeof s.val === 'number' && s.val > 0)
+    ? s.val
+    : ((window.tpoRenderer && window.tpoRenderer.cloudData && typeof window.tpoRenderer.cloudData.valPrice === 'number') ? window.tpoRenderer.cloudData.valPrice : (curP - 15));
 
   safe('vahVal', el => el.textContent = formatPrice(asset, vah));
   safe('valVal', el => el.textContent = formatPrice(asset, val));
 
-  const curP = d.price;
   const vaRange = Math.abs(vah - val);
   const totalRng = (s.high - s.low) || 10;
   const vaRngPct = Math.round((vaRange / totalRng) * 100);
-  safe('vaRangeSub', el => el.textContent = `VA RANGE: ${vaRange.toFixed(2)} pts (${vaRngPct}% DEL RANGE)`);
+  safe('vaRangeSub', el => el.textContent = `RANGE: ${vaRange.toFixed(2)} pts (${vaRngPct}% SESSIONE)`);
 
-  // Posizione del prezzo live rispetto alla Value Area
+  // Posizione del prezzo live rispetto al 70% Value Area
   safe('vaPosPill', el => {
     if (curP > vah + (d.tickSize * 0.5)) {
-      el.textContent = '▲ SOPRA VAH (BREAKOUT ACCETTAZIONE)';
+      el.textContent = '▲ ACCETTAZIONE SOPRA VAH';
       el.className = 'va-state-tag above-vah';
     } else if (curP < val - (d.tickSize * 0.5)) {
-      el.textContent = '▼ SOTTO VAL (ZONA SCONTO / RESPONSIVE)';
+      el.textContent = '▼ ACCETTAZIONE SOTTO VAL';
       el.className = 'va-state-tag below-val';
     } else {
-      el.textContent = '● IN VALUE AREA (70% EQUILIBRIO)';
+      el.textContent = '● IN VALUE AREA (70%)';
       el.className = 'va-state-tag';
     }
   });
 
-  // POC Trinity: TPOC, VPOC, DPOC
-  const goldenPocVal = (window.tpoRenderer && window.tpoRenderer.cloudData && typeof window.tpoRenderer.cloudData.pocPrice === 'number')
-    ? window.tpoRenderer.cloudData.pocPrice
-    : (s.vpoc || curP);
-  s.vpoc = goldenPocVal;
-  s.tpoc = goldenPocVal;
-  s.dpoc = goldenPocVal;
+  // Golden POC (Unico Baricentro d'Asta Protagonista)
+  const goldenPocVal = (typeof s.confluent_poc === 'number' && s.confluent_poc > 0)
+    ? s.confluent_poc
+    : ((typeof s.vpoc === 'number' && s.vpoc > 0) ? s.vpoc : curP);
 
-  safe('tpocVal', el => el.textContent = formatPrice(asset, s.tpoc));
-  safe('vpocVal', el => el.textContent = formatPrice(asset, s.vpoc));
-  safe('dpocVal', el => el.textContent = formatPrice(asset, s.dpoc));
-
-  const convD = Math.abs((s.vpoc || 0) - (s.tpoc || 0));
-  const tickSz = d.tickSize || 0.25;
-  const isConfluent = convD <= (tickSz * 1.0);
-
+  safe('vpocVal', el => el.textContent = formatPrice(asset, goldenPocVal));
   safe('pocRadarStatus', el => {
-    el.textContent = isConfluent ? '★ GOLDEN POC' : 'DIVERGENTE';
-    el.className = 'badge-golden-pill ' + (isConfluent ? 'golden' : 'divergent');
-  });
-
-  safe('convDelta', el => {
-    if (isConfluent) {
-      el.textContent = '0.00 pts (★ GOLDEN POC ASSOLUTO)';
-      el.className = 'conv-val golden';
-    } else {
-      const dir = (s.vpoc > s.tpoc) ? 'MIGRAZIONE BULLISH ↑' : 'MIGRAZIONE BEARISH ↓';
-      el.textContent = `${convD.toFixed(2)} pts (${dir})`;
-      el.className = 'conv-val';
-    }
+    el.textContent = (s.confluent_poc ? '★ POC CONFLUENTE' : '★ POC LIVE');
+    el.className = 'badge-golden-pill golden';
   });
 
   safe('pocMigNote', el => {
-    if (isConfluent) {
-      el.textContent = 'EQUILIBRIO D\'ASTA PERFETTO';
+    const distPoc = curP - goldenPocVal;
+    const absDist = Math.abs(distPoc);
+    if (absDist <= (d.tickSize * 4)) {
+      el.textContent = '● PREZZO AL MASSIMO CONSENSO (SU POC)';
+      el.style.color = '#ffd700';
+    } else if (distPoc > 0) {
+      el.textContent = `▲ SCARTO: +${absDist.toFixed(2)} pts SOPRA IL LIVELLO`;
       el.style.color = '#00f5c8';
-    } else if (s.vpoc > s.tpoc) {
-      el.textContent = 'VOLUME IN SALITA RISPETTO AL TEMPO';
-      el.style.color = '#00e676';
     } else {
-      el.textContent = 'VOLUME IN DISCESA RISPETTO AL TEMPO';
-      el.style.color = '#ff1744';
+      el.textContent = `▼ SCARTO: -${absDist.toFixed(2)} pts SOTTO IL LIVELLO`;
+      el.style.color = '#ff007f';
     }
   });
 
-  const sessionRange = (s.high - s.low) || 10;
-  const tpocPct = Math.max(15, Math.min(95, ((s.tpoc - s.low) / sessionRange) * 100));
-  const vpocPct = Math.max(15, Math.min(95, ((s.vpoc - s.low) / sessionRange) * 100));
-  const dpocPct = Math.max(15, Math.min(95, ((s.dpoc - s.low) / sessionRange) * 100));
-  safe('tpocBar', el => el.style.width = tpocPct.toFixed(1) + '%');
-  safe('vpocBar', el => el.style.width = vpocPct.toFixed(1) + '%');
-  safe('dpocBar', el => el.style.width = dpocPct.toFixed(1) + '%');
-
-  // TPO Stats
-  safe('topTail',     el => el.textContent = s.topTail);
-  safe('botTail',     el => el.textContent = s.botTail);
-  safe('profileShape',el => el.textContent = s.shape);
-  safe('ibx',         el => {
-    el.textContent = (s.ibx || 0).toFixed(1) + (s.ibxDir === 'UP' ? ' ↑' : ' ↓');
-    el.className = 'pstat-value ' + (s.ibxDir === 'UP' ? 'positive' : 'negative');
-  });
-  safe('pocStatus', el => {
-    el.textContent = pocSt.label;
-    el.className = 'pstat-value ' + pocSt.cls;
-  });
-
-  // Traps overlay
-  const topT = s.topTrap, botT = s.botTrap;
-  safe('topTrapBadge', el => el.style.display = topT ? 'block' : 'none');
-  safe('botTrapBadge', el => el.style.display = botT ? 'block' : 'none');
-  if (topT) {
-    safe('topTrapPrice', el => el.textContent = formatPrice(asset, topT.price));
-    safe('topTrapDelta', el => el.textContent = sign(topT.delta) + formatVol(topT.delta));
-  }
-  if (botT) {
-    safe('botTrapPrice', el => el.textContent = formatPrice(asset, botT.price));
-    safe('botTrapDelta', el => el.textContent = sign(botT.delta) + formatVol(botT.delta));
-  }
-
-  // Trap Monitor
-  safe('trapTopPrice', el => el.textContent = topT ? formatPrice(asset, topT.price) : '—');
-  safe('trapTopDelta', el => {
-    el.textContent = topT ? `D ${sign(topT.delta)}${formatVol(topT.delta)} · ${topT.triggered ? 'TRIGGERED ✓' : 'ACTIVE'}` : 'NESSUN SEGNALE';
-    el.className = 'trap-delta ' + (topT && topT.delta >= 0 ? 'positive' : 'negative');
-  });
-  safe('trapBotPrice', el => el.textContent = botT ? formatPrice(asset, botT.price) : '—');
-  safe('trapBotDelta', el => {
-    el.textContent = botT ? `D ${sign(botT.delta)}${formatVol(botT.delta)} · ${botT.triggered ? 'TRIGGERED ✓' : 'ACTIVE'}` : 'NESSUN SEGNALE';
-    el.className = 'trap-delta ' + (botT && botT.delta >= 0 ? 'positive' : 'negative');
-  });
-
-  // Squeeze (Interconnesso con Order Flow, Nuvola 3D ed EVR - Modello Quantitativo Unificato)
+  // Squeeze (Sinergico al 100% con Topologia Nuvola 3D Manifold, Order Flow ed EVR)
   const sqVal = d.squeeze || 80;
   safe('squeezePct', el => el.textContent = sqVal + '%');
   if (window.squeezeGauge) window.squeezeGauge.render(sqVal);
 
   const sqM = d._sqMetrics || {};
-  safe('sqfDotInst',   el => el.classList.toggle('active', (sqM.cInst ?? (Math.abs(s.instDelta || 0) / 1000)) >= 0.5));
-  safe('sqfDotEffort', el => el.classList.toggle('active', (sqM.cEffort ?? ((s.effort || 0) / 100)) >= 0.55));
-  safe('sqfDotWall',   el => el.classList.toggle('active', (sqM.cWall ?? (Math.abs(s.wall || 0) / 400)) >= 0.4));
-  safe('sqfDotTails',  el => el.classList.toggle('active', ((s.topTail || 0) + (s.botTail || 0)) > 0 || (sqM.cCompression ?? 0.5) >= 0.65));
 
-  safe('sqPhaseTag', el => {
-    if (sqVal >= 86) {
-      el.textContent = 'SQUEEZE ESTREMO · BREAKOUT IMMINENTE ⚡';
-      el.className = 'sq-phase-tag extreme';
-    } else if (sqVal >= 70) {
-      el.textContent = 'SQUEEZE ATTIVO · CARICA CINETICA ⚡';
-      el.className = 'sq-phase-tag active';
-    } else if (sqVal >= 55) {
-      el.textContent = 'PRE-COMPRESSIONE · ACCUMULO COILED';
-      el.className = 'sq-phase-tag pre-squeeze';
-    } else {
-      el.textContent = 'VOLATILITÀ ESPANSA · TREND IN CORSO';
-      el.className = 'sq-phase-tag expansion';
-    }
+  const topo = d.topology;
+  const topoKey = (topo && topo.active) || sqM.archetype || 'ellipsoid';
+  const archetypeLabels = {
+    funnel: '🧲 IMBUTO TRAP',
+    hourglass: '⏳ CLESSIDRA',
+    ellipsoid: '🪐 ELLISSOIDE',
+    ribbon: '🌪️ VORTEX TREND',
+    trilobe: '🔱 TRILOBO MULTI-VA',
+    diamond: '💠 DIAMANTE SQUEEZE',
+    nebula: '☁️ NEBULOSA'
+  };
+  const topoPhases = {
+    funnel: 'SQUEEZE DA ASSORBIMENTO 🧲 · ICEBERG TRAP',
+    hourglass: 'SQUEEZE BIMODALE ⏳ · VACUUM BREAKOUT',
+    ellipsoid: 'COILING GRAVITAZIONALE 🪐 · CARICA AL POC',
+    ribbon: 'SQUEEZE RILASCIATO 🌪️ · TREND DIREZIONALE',
+    trilobe: 'DISTRIBUZIONE TRIPLA 🔱 · MULTI-VA ROTATION',
+    diamond: 'COMPRESSIONE A ROMBO 💠 · DIAMOND BREAKOUT',
+    nebula: 'ZERO SQUEEZE ☁️ · DISPERSIONE FRATTALE'
+  };
+
+  // Badge Archetipo 3D Attivo nel Card Header dello Squeeze Sensor
+  safe('sqArchetypeBadge', el => {
+    el.textContent = archetypeLabels[topoKey] || `${sqM.topoSymbol || '🪐'} ELLISSOIDE`;
+    el.className = 'sq-live-badge ' + topoKey;
   });
 
+  // 4 Indicatori Fattoriali: Topologia 3D, Delta Istituzionale, Sforzo Wyckoff, Muro/Trap
+  safe('sqfDotTopo',   el => el.classList.toggle('active', (sqM.cTopology ?? 0.65) >= 0.5));
+  safe('sqfDotInst',   el => el.classList.toggle('active', (sqM.cInst ?? 0.5) >= 0.5));
+  safe('sqfDotEffort', el => el.classList.toggle('active', (sqM.cEffort ?? 0.5) >= 0.5));
+  safe('sqfDotWall',   el => el.classList.toggle('active', (sqM.cWall ?? 0.4) >= 0.4));
+
+  // Tag Fase Topologica Dinamica
+  safe('sqPhaseTag', el => {
+    el.textContent = sqM.topoPhase || topoPhases[topoKey] || (sqVal >= 86 ? 'SQUEEZE ESTREMO · BREAKOUT IMMINENTE ⚡' : 'SQUEEZE ATTIVO · CARICA CINETICA ⚡');
+    el.className = 'sq-phase-tag ' + topoKey;
+  });
+
+  // Sotto-nota telemetrica con Archetipo 3D e Compressione
   safe('sqCompressionSub', el => {
+    const topoPct = Math.round((sqM.cTopology ?? 0.68) * 100);
     const compPct = Math.round((sqM.cCompression ?? 0.78) * 100);
-    const instPct = Math.round((sqM.cInst ?? 0.82) * 100);
-    el.textContent = `COMPRESSIONE VA: ${compPct}% · TENSIONE DELTA: ${instPct}%`;
+    el.textContent = `3D TOPO: ${sqM.topoSymbol || '🪐'} ${topoPct}% · COMPRESSIONE VA: ${compPct}%`;
   });
 
   // Session Flow Radar HUD Metrics (Aggiornamento Coerente)
   safe('flowInstVal', el => el.textContent = sign(s.instDelta) + formatVol(s.instDelta));
   safe('flowRetailVal', el => el.textContent = sign(s.rawDelta) + formatVol(s.rawDelta));
   safe('flowDominanceLabel', el => {
-    el.textContent = s.instDelta >= 0 ? 'INST DOMINANCE ✓' : 'INST ABSORPTION ⚡';
+    if (s._isCfdProxy) {
+      el.textContent = s.instDelta >= 0 ? 'IMPULSI UP (≥0.5p) ✓' : 'IMPULSI DN (≥0.5p) ⚡';
+    } else {
+      el.textContent = s.instDelta >= 0 ? 'INST DOMINANCE ✓' : 'INST ABSORPTION ⚡';
+    }
   });
   safe('flowDominanceTag', el => {
     el.className = 'flow-hud-dom ' + (s.instDelta >= 0 ? 'inst-dominant' : 'retail-dominant');
@@ -854,10 +984,45 @@ function buildScanner() {
 
 // ── INSTITUTIONAL TRAP AUDIO & ALARMS ──
 let audioCtx = null;
-window.trapAudioEnabled = true;
+let lastTrapChimeAt = 0;
+// Silenzioso per default: evita qualsiasi tonfo continuo su USTEC finche' l'utente non clicca esplicitamente la campanella.
+window.trapAudioEnabled = false;
+
+function syncTrapAudioUi() {
+  const on = !!window.trapAudioEnabled;
+  const btn = document.getElementById('trapAudioBtn');
+  const icon = document.getElementById('alarmIcon');
+  const rail = document.getElementById('railAlarmBtn');
+  if (icon) icon.textContent = on ? '🔔' : '🔕';
+  if (btn) {
+    btn.classList.toggle('active-cyan-glow', on);
+    btn.title = on ? 'Allarmi sonori trappole ATTIVI (clicca per silenziare)' : 'Allarmi sonori trappole DISATTIVATI (clicca per attivare)';
+  }
+  if (rail) rail.classList.toggle('active-cyan-glow', on);
+}
+
+safe('trapAudioBtn', el => {
+  el.addEventListener('click', () => {
+    window.trapAudioEnabled = !window.trapAudioEnabled;
+    if (window.currentUser) {
+      window.currentUser.audioAlarms = window.trapAudioEnabled;
+      window.currentUser.audioAlarmsExplicit = true;
+      try { localStorage.setItem('volumath_user_profile_v1', JSON.stringify(window.currentUser)); } catch(e) {}
+    }
+    syncTrapAudioUi();
+    if (typeof showToastNotification === 'function') {
+      showToastNotification(window.trapAudioEnabled
+        ? '🔔 Allarmi sonori trappole ATTIVATI.'
+        : '🔕 Allarmi sonori trappole SILENZIATI.');
+    }
+  });
+});
 
 function playTrapAlarm(type) {
   if (!window.trapAudioEnabled) return;
+  const wallNow = Date.now();
+  if (wallNow - lastTrapChimeAt < 15000) return;
+  lastTrapChimeAt = wallNow;
   try {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
@@ -869,27 +1034,29 @@ function playTrapAlarm(type) {
     const gain = audioCtx.createGain();
     osc.connect(gain);
     gain.connect(audioCtx.destination);
+    osc.onended = () => {
+      try { osc.disconnect(); gain.disconnect(); } catch(e) {}
+    };
 
-    // Trap High: Doppia frequenza alta (880Hz -> 1318Hz)
-    // Trap Low: Doppia frequenza profonda (440Hz -> 293Hz)
+    // Envelope con fade-in morbido da 15ms per evitare click/tonfi DC sullo speaker
     if (type === 'top') {
-      osc.type = 'triangle';
+      osc.type = 'sine';
       osc.frequency.setValueAtTime(880, now);
-      osc.frequency.exponentialRampToValueAtTime(1318, now + 0.15);
-      osc.frequency.setValueAtTime(880, now + 0.18);
-      osc.frequency.exponentialRampToValueAtTime(1318, now + 0.32);
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.frequency.exponentialRampToValueAtTime(1318, now + 0.14);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.08, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
       osc.start(now);
-      osc.stop(now + 0.38);
+      osc.stop(now + 0.3);
     } else {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.exponentialRampToValueAtTime(293, now + 0.2);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.exponentialRampToValueAtTime(392.0, now + 0.18);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.08, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
       osc.start(now);
-      osc.stop(now + 0.35);
+      osc.stop(now + 0.32);
     }
   } catch(e) {
     // Autoplay policy until user interacts
@@ -943,6 +1110,7 @@ function startScannerAlerts() {
 
 // ── ASSET SELECTION ──
 function selectAsset(asset) {
+  window.selectAsset = selectAsset;
   if (!ASSETS[asset]) return;
   currentAsset = asset;
   window.currentAsset = asset;
@@ -985,6 +1153,10 @@ window._lastLiveTickTimestamp = Date.now();
 // ── MOTORE DI CONVERGENZA MATEMATICA E ALLINEAMENTO TELEMETRICO ──
 // Interconnette e sincronizza al 100% Chart 3D, Order Flow Footprint Ladder e Intelligence Cockpit
 function processLiveTickMetrics(symbol, price, vol = 1, side = 'buy') {
+  const dc = window.activeDataConnector;
+  if (dc && dc.status !== 'connected') {
+    return; // Blocco totale se la connessione è caduta
+  }
   const d = ASSETS[symbol];
   if (!d || !d.sessions || !d.sessions[0]) return;
   const s = d.sessions[0];
@@ -992,154 +1164,67 @@ function processLiveTickMetrics(symbol, price, vol = 1, side = 'buy') {
   const tickSz = d.tickSize || 0.25;
 
   d.price = price;
+  s.price = price;
+  if (typeof s.low !== 'number' || price < s.low) s.low = price;
+  if (typeof s.high !== 'number' || price > s.high) s.high = price;
+  if (window.tpoRenderer) {
+    window.tpoRenderer.livePrice = price;
+  }
 
-  // 1. Footprint Ladder Level Aggiornato in tempo reale
+  // Range Odierno Live Badge (Update immediato ad ogni nuovo estremo o tick)
+  const _rngBadgeEl = document.getElementById('sessionRangeVal');
+  if (_rngBadgeEl && s.high && s.low) {
+    _rngBadgeEl.textContent = `${(s.high - s.low).toFixed(2)} pt`;
+    const _extBadgeEl = document.getElementById('sessionExtremesVal');
+    if (_extBadgeEl) {
+      _extBadgeEl.textContent = `(${formatPrice(symbol, s.low)} - ${formatPrice(symbol, s.high)})`;
+    }
+  }
+
+  // 1. Footprint Ladder: non crea righe 0/0 artificiali fuori griglia (cluster gestiti da _dispatchTick & M30)
   if (!s.footprint) s.footprint = {};
-  const priceKey = price.toFixed(dec);
-  if (!s.footprint[priceKey]) {
-    s.footprint[priceKey] = { v: 0, b: 0, s: 0 };
-  }
-  s.footprint[priceKey].v += vol;
-  if (side === 'buy') s.footprint[priceKey].b += vol;
-  else s.footprint[priceKey].s += vol;
 
-  // 2. Volume & Delta Totale di Sessione
-  s.vol = (s.vol || 0) + vol;
-  const deltaUnit = (side === 'buy' ? vol : -vol);
-  s.delta = (s.delta || 0) + deltaUnit;
+  // 2. Volume & Delta sono calcolati univocamente da _dispatchTick e TPO MT5
+  if (typeof s.instDelta !== 'number') s.instDelta = 0;
+  if (typeof s.rawDelta !== 'number') s.rawDelta = 0;
 
-  // 3. Engine Audit: Institutional Delta vs Raw Delta (Retail)
-  const isInstitutional = vol >= (d.instThreshold || 10) || (Math.random() < 0.78);
-  if (isInstitutional) {
-    const instMultiplier = d.logMult || 4;
-    s.instDelta = (s.instDelta || 0) + (deltaUnit * instMultiplier);
-  } else {
-    s.rawDelta = (s.rawDelta || 0) + deltaUnit;
-  }
-
-  // 4. Muro Cumulativo (Cumulative Wall Absorption)
-  s.wall = (s.wall || 0) + (side === 'buy' ? Math.round(vol * 0.75) : -Math.round(vol * 0.75));
-  s.cumWall = s.wall;
-
-  // 5. Coincidenza Assoluta Golden POC / VPOC / TPOC / DPOC
-  const goldenPocVal = (window.tpoRenderer && window.tpoRenderer.cloudData && typeof window.tpoRenderer.cloudData.pocPrice === 'number')
-    ? window.tpoRenderer.cloudData.pocPrice
-    : (s.vpoc || price);
-  s.vpoc = goldenPocVal;
-  s.tpoc = goldenPocVal;
-  s.dpoc = goldenPocVal;
-
-  // 6. QUANTUM EVR SENSOR: METRICHE NUVOLA 3D & ORDER FLOW
-  const totalInst = Math.abs(s.instDelta) || 0;
-  const totalRaw  = Math.abs(s.rawDelta)  || 1;
-  const instRatio = totalInst / (totalInst + totalRaw + 1);
-  const clusterFlow = Math.min(1.0, Math.abs(s.delta) / 1500);
-  const baseEffort = 68 + (instRatio * 20) + (clusterFlow * 10);
-  s.effort = Math.min(98, Math.max(45, Math.round(baseEffort)));
-
-  const sessionRange = (s.high - s.low) || (d.gridStep * 10) || 10;
-  const priceDisp = Math.abs(price - ((s.high + s.low) / 2));
-  const dispRatio = Math.min(1.0, (priceDisp / (sessionRange * 0.5)));
-  const baseResult = 48 + (dispRatio * 38);
-  s.result = Math.min(95, Math.max(30, Math.round(baseResult)));
-
-  const erRatio = +(s.effort / Math.max(1, s.result)).toFixed(2);
-  s.quality = Math.min(1.0, Math.max(0.5, (instRatio * 1.25)));
-
-  if (erRatio >= 1.25) {
-    s.evr = s.instDelta >= 0 ? 'ASSORBIMENTO QUANTISTICO BUY ⚡' : 'ASSORBIMENTO QUANTISTICO SELL ⚡';
-  } else if (erRatio <= 0.85) {
-    s.evr = s.delta >= 0 ? 'ESPANSIONE DIREZIONALE BULL 🚀' : 'ESPANSIONE DIREZIONALE BEAR 🚀';
-  } else {
-    s.evr = s.instDelta >= 0 ? 'ACCUMULO ISTITUZIONALE NUVOLA' : 'DISTRIBUZIONE ISTITUZIONALE NUVOLA';
-  }
-
-  // 7. Squeeze Sensor Dinamico (Unified Quantum Engine con EMA Smoothing)
+  // 4. Squeeze Sensor Dinamico (con EMA Smoothing anti-flicker)
   if (typeof computeInstitutionalSqueeze === 'function') {
     d.squeeze = computeInstitutionalSqueeze(d, s, price);
   } else if (window.VOLUMATH && typeof window.VOLUMATH.computeInstitutionalSqueeze === 'function') {
     d.squeeze = window.VOLUMATH.computeInstitutionalSqueeze(d, s, price);
   }
 
-  // 8. Extreme Trap Monitor Dinamico
-  if (!s.topTrap) s.topTrap = { price: s.high, delta: 4000, triggered: false };
-  if (!s.botTrap) s.botTrap = { price: s.low, delta: -3100, triggered: false };
+  // 8. Mantiene riferimenti min/max trap senza sovrascrivere lo stato reale di _dispatchTick / MT5
+  if (!s.topTrap) s.topTrap = { price: s.high, delta: 0, triggered: false };
+  if (!s.botTrap) s.botTrap = { price: s.low, delta: 0, triggered: false };
   s.topTrap.price = s.high;
   s.botTrap.price = s.low;
-  s.topTrap.triggered = (price <= s.high - (tickSz * 2));
-  s.botTrap.triggered = (price >= s.low + (tickSz * 2));
-
-  // 9. Session Flow Radar Serie Storica
-  if (s.historyInst && s.historyRetail) {
-    s.historyInst.push(s.instDelta);
-    if (s.historyInst.length > 60) s.historyInst.shift();
-    s.historyRetail.push(s.rawDelta);
-    if (s.historyRetail.length > 60) s.historyRetail.shift();
-  }
+  // La serie storica s.historyInst/s.historyRetail è già campionata a 1Hz da engine.js _dispatchTick
 }
 
-// ── MODALITÀ SIMULAZIONE DEMO (OFF DI DEFAULT: GRAFICO ROCK-SOLID E FERMO SE OFFLINE) ──
+// ── MODALITÀ REALE NATIVA MT5 USTEC (ZERO SIMULAZIONI / STOP TOTALE SU CADUTA CONNESSIONE) ──
 window.isDemoSimulationActive = false;
-
-window.setDemoSimulation = function(active) {
-  window.isDemoSimulationActive = !!active;
-  const btn = document.getElementById('btnToggleDemoMode');
-  const txt = document.getElementById('demoToggleTxt');
-  if (btn) {
-    btn.classList.toggle('active', window.isDemoSimulationActive);
-    if (txt) txt.textContent = window.isDemoSimulationActive ? '🎮 DEMO: ON' : '🎮 DEMO: OFF';
-    else btn.textContent = window.isDemoSimulationActive ? '🎮 DEMO: ON' : '🎮 DEMO: OFF';
-  }
-  console.log(`[Volumath] Modalità simulazione demo: ${window.isDemoSimulationActive ? 'ATTIVA ⚡' : 'DISATTIVATA (STATICO STANDBY)'}`);
-};
-
-function simulatePriceNoise() {
-  return;
-}
+window.setDemoSimulation = function() { return false; };
+function simulatePriceNoise() { return; }
 
 function startLive() {
   if (liveInterval) clearInterval(liveInterval);
+  // Zero simulazione e zero generatore di tick casuali: quando la connessione cade, VoluMath SI FERMA.
   liveInterval = setInterval(() => {
-    const d = ASSETS[currentAsset];
-    if (!d) return;
-
-    // Se e SOLO SE la modalità demo/simulazione è esplicitamente accesa dall'utente:
-    if (window.isDemoSimulationActive) {
-      const now = Date.now();
-      const timeSinceLastTick = now - (window._lastLiveTickTimestamp || 0);
-
-      // Cadenza realistica calma (~1.8 secondi per micro-tick)
-      if (timeSinceLastTick > 1800) {
-        window._lastLiveTickTimestamp = now;
-        const s = d.sessions && d.sessions[0];
-        const baseObj = (typeof ASSET_BASELINES !== 'undefined' && ASSET_BASELINES[currentAsset]) ? ASSET_BASELINES[currentAsset] : null;
-        const anchorP = (s && typeof s.vpoc === 'number' && s.vpoc > 0) ? s.vpoc : (baseObj ? baseObj.price : d.price);
-        const step = d.tickSize || 0.25;
-        const drift = d.price - anchorP;
-        const maxBand = step * 10;
-
-        let dir = Math.random() > 0.5 ? 1 : -1;
-        if (drift > maxBand) dir = -1;
-        else if (drift < -maxBand) dir = 1;
-
-        const jitter = (Math.random() < 0.35) ? dir * step : 0;
-        const pulsePrice = +(d.price + jitter).toFixed(d.digits || 2);
-        const side = (pulsePrice > d.price) ? 'buy' : (pulsePrice < d.price ? 'sell' : (Math.random() > 0.5 ? 'buy' : 'sell'));
-        const vol = Math.floor(1 + Math.random() * 3);
-
-        processLiveTickMetrics(currentAsset, pulsePrice, vol, side);
-
-        if (window.tpoRenderer && typeof window.tpoRenderer.addLiveTick === 'function') {
-          window.tpoRenderer.addLiveTick(pulsePrice, vol, side);
-        }
-        updateUI(currentAsset);
-      }
+    const dc = window.activeDataConnector;
+    if (!dc || dc.status !== 'connected') {
+      return; // Blocco totale se disconnesso o offline
     }
-  }, 400);
+  }, 1000);
 }
 
 // ── LIVE TICK HOOK (chiamato da _dispatchTick per aggiornamenti immediati) ──
 window._onLiveTick = function(symbol, price, vol = 1, side = 'buy') {
+  const dc = window.activeDataConnector;
+  if (dc && dc.status !== 'connected') {
+    return; // Se cade la connessione, nessun tick live viene propagato
+  }
   if (symbol !== currentAsset && symbol !== (window.VOLUMATH && window.VOLUMATH.currentAsset)) return;
   window._lastLiveTickTimestamp = Date.now();
   
@@ -1173,18 +1258,25 @@ window._onLiveTick = function(symbol, price, vol = 1, side = 'buy') {
         last.low   = Math.min(last.low, price);
         last.bull  = last.close >= last.open;
       }
-      window.tpoRenderer.render();
     }
   }
   if (window.chartTpoRenderer) {
     if (typeof window.chartTpoRenderer.addLiveTick === 'function') {
       window.chartTpoRenderer.addLiveTick(price, vol, side);
+    } else if (typeof window.chartTpoRenderer.requestRender === 'function') {
+      window.chartTpoRenderer.requestRender();
     } else {
       window.chartTpoRenderer.render();
     }
   }
-  if (window.chartVpRenderer) window.chartVpRenderer.render();
-  if (window.vpRenderer) window.vpRenderer.render();
+  if (window.chartVpRenderer) {
+    if (typeof window.chartVpRenderer._schedRender === 'function') window.chartVpRenderer._schedRender();
+    else window.chartVpRenderer.render();
+  }
+  if (window.vpRenderer) {
+    if (typeof window.vpRenderer._schedRender === 'function') window.vpRenderer._schedRender();
+    else window.vpRenderer.render();
+  }
   
   // 3. Refresh widget aggiuntivi (Squeeze gauge e flow radar)
   if (window.squeezeGauge) window.squeezeGauge.render(d.squeeze);
@@ -2398,6 +2490,9 @@ function init() {
     const headerTfLabel = document.getElementById('profileTimeframeLabel');
     if (headerTfLabel) headerTfLabel.textContent = `${tf} Profile`;
 
+    const obsTf = document.getElementById('obsidianTfPill');
+    if (obsTf) obsTf.textContent = tf;
+
     // Forward to Master TPO Renderer
     if (window.tpoRenderer) {
       if (typeof window.tpoRenderer.setTimeframe === 'function') {
@@ -2426,10 +2521,17 @@ function init() {
   }
   window.changeTimeframe = changeTimeframe;
 
-  // Bind click on all .tf-btn
+  // Bind click on all .tf-btn (se presenti)
   document.querySelectorAll('.tf-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       changeTimeframe(btn.dataset.tf);
+    });
+  });
+
+  // Timeframe istituzionale Dalton ancorato tassativamente su M30
+  safe('obsidianTfPill', el => {
+    el.addEventListener('click', () => {
+      changeTimeframe('M30');
     });
   });
 
@@ -2451,61 +2553,86 @@ function init() {
   safe('modalClose',   el => el.addEventListener('click', () => safe('modalOverlay', o => o.style.display = 'none')));
   safe('modalOverlay', el => el.addEventListener('click', e => { if (e.target === el) el.style.display = 'none'; }));
 
-  // ── UNIVERSAL MULTI-PROVIDER CONNECTION MANAGER ──
+  // ── JARVIS RADAR MODAL CONTROLLER (LAZY ZERO-OVERHEAD) ──
+  const radarBadge = document.getElementById('jarvisSignalBadge');
+  const radarModal = document.getElementById('jarvisRadarModal');
+  const radarModalClose = document.getElementById('jarvisRadarModalClose');
+
+  function renderRadarModalContent() {
+    if (!window._currentRadarState) {
+      const cur = (window.VOLUMATH && window.VOLUMATH.currentAsset) || window.currentAsset || 'USTEC';
+      const a = ASSETS[cur];
+      if (a && a.sessions && a.sessions[0]) {
+        updateJarvisMultiFactorConvergence(cur, a, a.sessions[0]);
+      }
+    }
+    const state = window._currentRadarState;
+    if (!state) return;
+    const bannerTxt = document.getElementById('jarvisRadarBannerText');
+    const bannerBox = document.getElementById('jarvisRadarBanner');
+    if (bannerTxt) bannerTxt.textContent = state.statusText || 'IN SCANSIONE';
+    if (bannerBox) {
+      if (state.bullCount >= 3) {
+        bannerBox.style.background = 'rgba(34,197,94,0.12)';
+        bannerBox.style.borderColor = 'rgba(34,197,94,0.5)';
+        if (bannerTxt) bannerTxt.style.color = '#22c55e';
+      } else if (state.bearCount >= 3) {
+        bannerBox.style.background = 'rgba(255,0,127,0.12)';
+        bannerBox.style.borderColor = 'rgba(255,0,127,0.5)';
+        if (bannerTxt) bannerTxt.style.color = '#ff007f';
+      } else {
+        bannerBox.style.background = 'rgba(0,245,200,0.08)';
+        bannerBox.style.borderColor = 'rgba(0,245,200,0.3)';
+        if (bannerTxt) bannerTxt.style.color = '#00f5c8';
+      }
+    }
+
+    const listEl = document.getElementById('jarvisRadarFactorsList');
+    if (listEl && state.factors) {
+      listEl.innerHTML = state.factors.map(f => {
+        const tagClass = f.state === 'bull' ? 'bull' : (f.state === 'bear' ? 'bear' : 'neutral');
+        const tagIcon = f.state === 'bull' ? '▲ BUY' : (f.state === 'bear' ? '▼ SELL' : '● NEUTRAL');
+        return `
+          <div class="radar-factor-row ${tagClass}">
+            <div style="display:flex; flex-direction:column; gap:2px;">
+              <span style="font-weight:700; color:#e0e6ed;">${f.name}</span>
+              <span style="font-size:9.5px; color:#8da2bb;">${f.desc}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:10px; font-weight:700; color:#c0d0e0;">${f.val}</span>
+              <span class="radar-factor-tag ${tagClass}">${tagIcon}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  if (radarBadge && radarModal) {
+    radarBadge.addEventListener('click', () => {
+      renderRadarModalContent();
+      radarModal.style.display = 'flex';
+    });
+    if (radarModalClose) {
+      radarModalClose.addEventListener('click', () => {
+        radarModal.style.display = 'none';
+      });
+    }
+    radarModal.addEventListener('click', e => {
+      if (e.target === radarModal) radarModal.style.display = 'none';
+    });
+  }
+
+  // ── UNIVERSAL MULTI-PROVIDER CONNECTION MANAGER (MT5 USTEC DEDICATED) ──
   const PROVIDER_INFO = {
-    binance_l2: {
-      name: 'Binance Futures (L2 Live)',
-      short: 'BINANCE L2',
-      help: '<strong>🚀 MODALITÀ BINANCE FUTURES L2 ATTIVA:</strong> Flusso tick-by-tick istituzionale reale e profondità di mercato DOM 20x20 in tempo reale. Zero configurazione richiesta.',
-      dom: '20x20 L2 DOM',
-      endpoint: 'ws://127.0.0.1:8888',
-      routing: 'BTCUSDT / ETHUSDT',
-      user: 'BINANCE_DIRECT'
-    },
     icmarkets_mt5: {
-      name: 'MetaTrader 5 Bridge',
-      short: 'MT5 BRIDGE',
-      help: '<strong>📈 METATRADER 5 UNIVERSAL BRIDGE:</strong> Collega qualsiasi broker CFD/Forex (IC Markets, Pepperstone, FP Markets, ecc.). Incolla l\'Expert Advisor <code>VolumathBridge.mq5</code> in MT5 su qualsiasi chart per lo stream di tick e book L2.',
-      dom: '20-Level Depth',
-      endpoint: 'TCP 8081 / WS 8888',
-      routing: 'EURUSD / US500 / USTEC / DE40',
-      user: 'MT5_TERMINAL'
-    },
-    rithmic: {
-      name: 'Rithmic R|API+ (Bulenox CME)',
-      short: 'RITHMIC BULENOX',
-      help: '<strong>🏛️ RITHMIC BULENOX R|API+ (CME Chicago):</strong> Flusso dati istituzionale per Futures (ES, NQ, MES, MNQ, YM, GC, CL). Account Bulenox <code>BX07109</code> collegato.<br>• In <strong>R|Trader Pro</strong> (aperto sul tuo PC): inserisci User <code>BX07109</code>, Password <code>XviCs7g8uL</code>, System <code>Bulenox</code>, Gateway <code>Chicago Area</code> con <strong>"Allow Plugins: ON"</strong>.',
-      dom: 'Full Depth MBO CME',
-      endpoint: 'ws://127.0.0.1:8888 (R|Protocol)',
-      routing: 'ES',
-      user: 'BX07109'
-    },
-    cqg: {
-      name: 'CQG Continuum',
-      short: 'CQG L2',
-      help: '<strong>🌐 CQG CONTINUUM WEBAPI:</strong> Flusso multi-exchange istituzionale per Futures CME/ICE con elaborazione order book in millisecondi.',
-      dom: '25-Level DOM',
-      endpoint: 'wss://api.cqg.com / WS 8888',
-      routing: 'EP / ENQ / YM',
-      user: 'CQG_ACCOUNT'
-    },
-    tradovate: {
-      name: 'Tradovate / NinjaTrader',
-      short: 'TRADOVATE',
-      help: '<strong>⚡ TRADOVATE / NINJATRADER API:</strong> Gateway WebSocket bidirezionale ad alta frequenza per conti NinjaTrader Brokerage e Tradovate.',
-      dom: '10x10 DOM',
-      endpoint: 'wss://live.tradovateapi.com',
-      routing: 'ES / NQ / CL',
-      user: 'TRADOVATE_USER'
-    },
-    ctrader: {
-      name: 'cTrader Open API',
-      short: 'cTRADER',
-      help: '<strong>☁️ cTRADER OPEN API 2.0:</strong> Stream diretto di livello 2 Spotware Cloud per broker cTrader con profondità VWAP.',
-      dom: 'VWAP Level 2',
-      endpoint: 'wss://live.ctraderapi.com',
-      routing: 'EURUSD / XAUUSD',
-      user: 'CTRADER_ID'
+      name: 'MetaTrader 5 Bridge (USTEC Dedicato)',
+      short: 'MT5 USTEC',
+      help: '<strong>📈 METATRADER 5 USTEC:</strong> Dati forniti da MetaTrader 5 (IC Markets). La profondità dipende dal broker; se il feed non contiene scambi reali, il flusso volumetrico è una stima basata sui movimenti di prezzo.',
+      dom: 'Disponibilità secondo il broker',
+      endpoint: `HTTP / WS ${window.location.host}`,
+      routing: 'USTEC',
+      user: 'MT5_USTEC'
     }
   };
 
@@ -2522,27 +2649,18 @@ function init() {
   const btnConnect = document.getElementById('btnConnect');
 
   function applyProviderSelection(provKey) {
-    const info = PROVIDER_INFO[provKey] || PROVIDER_INFO.rithmic;
+    const info = PROVIDER_INFO[provKey] || PROVIDER_INFO.icmarkets_mt5;
     provTabs.forEach(t => {
-      if (t.getAttribute('data-provider') === provKey) t.classList.add('active');
+      if (t.getAttribute('data-provider') === 'icmarkets_mt5') t.classList.add('active');
       else t.classList.remove('active');
     });
-    if (provSelect && provSelect.value !== provKey) provSelect.value = provKey;
+    if (provSelect && provSelect.value !== 'icmarkets_mt5') provSelect.value = 'icmarkets_mt5';
     if (helpBox) helpBox.innerHTML = info.help;
     if (domTxt) domTxt.textContent = info.dom;
     if (endpointTxt) endpointTxt.textContent = info.endpoint;
-    if (routeInput && (!routeInput.value || routeInput.value.includes('/'))) routeInput.value = info.routing;
+    if (routeInput) routeInput.value = 'USTEC';
 
-    // Auto-popola le credenziali Bulenox se Rithmic
-    if (provKey === 'rithmic') {
-      const u = document.getElementById('connUser');
-      const p = document.getElementById('connPass');
-      const s = document.getElementById('connServer');
-      if (u) u.value = 'BX07109';
-      if (p) p.value = 'XviCs7g8uL';
-      if (s) s.value = 'Bulenox';
-      if (routeInput) routeInput.value = 'ES';
-    }
+// Feed MT5 USTEC esclusivo
   }
 
   provTabs.forEach(tab => {
@@ -2631,34 +2749,40 @@ function init() {
   
   const defaultProfile = {
     isLoggedIn: true,
-    name: 'BX07109',
-    email: 'bx07109@bulenox.com',
-    id: 'BULENOX-BX07109',
+    name: 'MT5_USTEC',
+    email: 'trader@institutional.local',
+    id: 'MT5-USTEC-NATIVE',
     tier: 'institutional',
-    tierName: 'BULENOX RITHMIC PRO ★',
+    tierName: 'MT5 BRIDGE USTEC ★ PRO',
     isSubscribed: true,
-    licenseKey: 'VOLUMATH-BULENOX-BX07109-INST',
-    statusDesc: 'Account Bulenox Rithmic Attivo',
-    preferredProvider: 'rithmic',
-    preferredAsset: 'ES',
+    licenseKey: 'VOLUMATH-MT5-USTEC-INSTITUTIONAL',
+    statusDesc: 'Feed Diretto MetaTrader 5 USTEC Attivo',
+    preferredProvider: 'icmarkets_mt5',
+    preferredAsset: 'USTEC',
     autoConnect: true,
-    audioAlarms: true,
+    audioAlarms: false,
+    audioAlarmsExplicit: false,
     syncDOM: true
   };
 
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     currentUser = saved ? JSON.parse(saved) : defaultProfile;
-    // Se il profilo memorizzato conteneva il vecchio placeholder Marco Rossi o altro provider, aggiornalo istantaneamente con BX07109 e Rithmic
-    if (!currentUser || !currentUser.name || currentUser.name.includes('Marco') || currentUser.name.includes('Rossi') || currentUser.preferredProvider !== 'rithmic') {
+    // Se il profilo memorizzato conteneva Rithmic o altro asset, aggiornalo istantaneamente con MT5 USTEC
+    if (!currentUser || currentUser.preferredProvider !== 'icmarkets_mt5' || currentUser.preferredAsset !== 'USTEC') {
       currentUser = Object.assign({}, defaultProfile);
-      currentUser.preferredProvider = 'rithmic';
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentUser));
+    }
+    if (!currentUser.audioAlarmsExplicit) {
+      currentUser.audioAlarms = false;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(currentUser));
     }
   } catch(e) {
     currentUser = defaultProfile;
   }
   window.currentUser = currentUser;
+  window.trapAudioEnabled = !!(currentUser && currentUser.audioAlarmsExplicit && currentUser.audioAlarms);
+  syncTrapAudioUi();
 
   function saveUserProfile(user) {
     currentUser = user;
@@ -2761,30 +2885,7 @@ function init() {
   }
 
   function triggerGuestLockout() {
-    stopGuestTimer();
-    try {
-      localStorage.setItem(GUEST_STORAGE_LOCKED, 'true');
-      localStorage.setItem(GUEST_STORAGE_TIME, '0');
-    } catch(e) {}
-
-    // 1. Lock & blur main workspace
-    const workspace = document.getElementById('mainWorkspace');
-    if (workspace) workspace.classList.add('workspace-locked');
-
-    // 2. Disconnect live feed to protect institutional data
-    if (window.activeDataConnector && typeof window.activeDataConnector.disconnect === 'function') {
-      try { window.activeDataConnector.disconnect(); } catch(e) {}
-    }
-
-    // 3. Show Lockout Paywall Overlay
-    const overlay = document.getElementById('guestLockoutOverlay');
-    if (overlay) {
-      overlay.style.display = 'flex';
-    }
-
-    // Close any other open modals
-    safe('userModal', m => m.style.display = 'none');
-    safe('connModal', m => m.style.display = 'none');
+    unlockWorkspace();
   }
 
   function unlockWorkspace() {
@@ -2798,57 +2899,12 @@ function init() {
       localStorage.removeItem(GUEST_STORAGE_LOCKED);
     } catch(e) {}
 
-    // Nessun auto-connect silente all'avvio: il feed live Rithmic si attiva SOLO su richiesta esplicita dell'utente tramite window.toggleDataFeed()
+    // Nessun auto-connect silente all'avvio: il feed live MT5 USTEC è gestito nativamente dal gateway locale dell'utente tramite window.toggleDataFeed()
   }
 
   function startGuestTimer() {
     stopGuestTimer();
-
-    const isSubscribed = currentUser && currentUser.isLoggedIn && currentUser.isSubscribed;
-    const badge = document.getElementById('guestTimerBadge');
-
-    if (isSubscribed) {
-      if (badge) badge.style.display = 'none';
-      unlockWorkspace();
-      return;
-    }
-
-    // User is in Guest Mode
-    if (badge) badge.style.display = 'inline-flex';
-
-    // Check if already locked out
-    const isLocked = localStorage.getItem(GUEST_STORAGE_LOCKED) === 'true' || guestSecondsRemaining <= 0;
-    if (isLocked) {
-      guestSecondsRemaining = 0;
-      updateGuestTimerUI();
-      triggerGuestLockout();
-      return;
-    }
-
-    updateGuestTimerUI();
-
-    guestTimerInterval = setInterval(() => {
-      // Re-verify subscription
-      if (currentUser && currentUser.isLoggedIn && currentUser.isSubscribed) {
-        stopGuestTimer();
-        if (badge) badge.style.display = 'none';
-        unlockWorkspace();
-        return;
-      }
-
-      guestSecondsRemaining--;
-      if (guestSecondsRemaining < 0) guestSecondsRemaining = 0;
-
-      try {
-        localStorage.setItem(GUEST_STORAGE_TIME, guestSecondsRemaining.toString());
-      } catch(e) {}
-
-      updateGuestTimerUI();
-
-      if (guestSecondsRemaining <= 0) {
-        triggerGuestLockout();
-      }
-    }, 1000);
+    unlockWorkspace();
   }
 
   function stopGuestTimer() {
@@ -3074,9 +3130,9 @@ function init() {
         currentUser.isLoggedIn = true;
         currentUser.isSubscribed = true;
         currentUser.email = email;
-        currentUser.name = (name && name !== 'Trader Pro') ? name : 'BX07109';
+        currentUser.name = (name && name !== 'Trader Pro') ? name : 'MT5_USTEC';
         currentUser.tier = 'institutional';
-        currentUser.tierName = 'BULENOX RITHMIC PRO ★';
+        currentUser.tierName = 'MT5 BRIDGE USTEC ★ PRO';
         saveUserProfile(currentUser);
 
         if (authFeedback) {
@@ -3140,8 +3196,8 @@ function init() {
   // Save Personal Feed Preferences
   safe('btnSaveUserPrefs', el => {
     el.addEventListener('click', () => {
-      const prov = document.getElementById('userPrefProvider')?.value || 'binance_l2';
-      const asset = document.getElementById('userPrefAsset')?.value || 'ES';
+      const prov = document.getElementById('userPrefProvider')?.value || 'icmarkets_mt5';
+      const asset = document.getElementById('userPrefAsset')?.value || 'USTEC';
       const autoConn = !!document.getElementById('userPrefAutoConnect')?.checked;
       const audio = !!document.getElementById('userPrefAudioAlarms')?.checked;
       const dom = !!document.getElementById('userPrefSyncDOM')?.checked;
@@ -3150,6 +3206,9 @@ function init() {
       currentUser.preferredAsset = asset;
       currentUser.autoConnect = autoConn;
       currentUser.audioAlarms = audio;
+      currentUser.audioAlarmsExplicit = true;
+      window.trapAudioEnabled = audio;
+      syncTrapAudioUi();
       currentUser.syncDOM = dom;
       saveUserProfile(currentUser);
 
@@ -3264,9 +3323,9 @@ function init() {
       currentUser.isLoggedIn = true;
       currentUser.isSubscribed = true;
       currentUser.email = email;
-      currentUser.name = 'BX07109';
+      currentUser.name = 'MT5_USTEC';
       currentUser.tier = 'institutional';
-      currentUser.tierName = 'BULENOX RITHMIC PRO ★';
+      currentUser.tierName = 'MT5 BRIDGE USTEC ★ PRO';
       if (pass.startsWith('VOLUMATH')) currentUser.licenseKey = pass.toUpperCase();
       saveUserProfile(currentUser);
 
@@ -3310,7 +3369,11 @@ function init() {
   // Terminal Asset Selector
   safe('terminalAssetSelect', el => {
     el.value = currentAsset;
-    el.addEventListener('change', () => selectAsset(el.value));
+    const onSelectChange = () => {
+      selectAsset(el.value);
+    };
+    el.addEventListener('change', onSelectChange);
+    el.addEventListener('input', onSelectChange);
   });
 
   // Cockpit Toggle & Squeeze Tab
@@ -3458,15 +3521,6 @@ function init() {
   safe('btnObsCharges',     el => el.addEventListener('click', () => setChartMode('blocks')));
 
   // ── Synchronized TPO Studies & Overlays Toggles ──
-  // TPO Profile Overlay on Candles (letters / blocks in background)
-  function toggleTpoOverlay() {
-    if (!window.tpoRenderer) return;
-    window.tpoRenderer.cycleTpoOverlayMode();
-    safe('toolTpoOverlay', b => b.classList.toggle('active-cyan-glow', window.tpoRenderer.showTpoOverlay));
-  }
-  safe('btnToggleTpoOverlay', el => el.addEventListener('click', toggleTpoOverlay));
-  safe('toolTpoOverlay', el => el.addEventListener('click', toggleTpoOverlay));
-
   // Value Area 70% (VAH & VAL)
   function toggleValueArea() {
     if (!window.tpoRenderer) return;
@@ -3507,11 +3561,9 @@ function init() {
     if (!window.tpoRenderer) return;
     window.tpoRenderer.showVolumeProfile = !window.tpoRenderer.showVolumeProfile;
     safe('tabToggleVolumeProfile', b => b.classList.toggle('active-cyan-pill', window.tpoRenderer.showVolumeProfile));
-    safe('toolVolumeProfile', b => b.classList.toggle('active-cyan-glow', window.tpoRenderer.showVolumeProfile));
     window.tpoRenderer.render();
   }
   safe('tabToggleVolumeProfile', el => el.addEventListener('click', toggleVolumeProfile));
-  safe('toolVolumeProfile', el => el.addEventListener('click', toggleVolumeProfile));
 
   // Single Prints & Naked POC
   safe('tabToggleSinglePrints', el => {
@@ -3692,14 +3744,99 @@ function init() {
     setPicker('pickerPocColor', 'dotPocColor', th.pocColor);
     setPicker('pickerManifoldColor', 'dotManifoldColor', th.buyColor || '#00f5c8');
     setPicker('pickerBgColor', 'dotBgColor', (th.bgGradient && th.bgGradient[0]) || '#090e18');
+
+    // 3. Sync Color Mode buttons (Dual vs Heatmap 16 Livelli)
+    const curMode = (window.tpoRenderer && window.tpoRenderer.colorMode) || 'dual';
+    document.querySelectorAll('.color-mode-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-mode') === curMode);
+    });
+
+    // 4. Render and Populate 16-Color Palette Table
+    const pGrid = document.getElementById('palette16Grid');
+    if (pGrid && window.tpoRenderer) {
+      const pal = window.tpoRenderer.palette16 || [];
+      const tierLabels = [
+        'Minimo', 'Basso', 'Soft', 'Light',
+        'Base', 'Medio-B', 'Medio', 'Medio-A',
+        'Marcato', 'Forte', 'Intenso', 'Alto',
+        'Massivo', 'Istituz.', 'Heavy', 'Whale'
+      ];
+      pGrid.innerHTML = '';
+      for (let i = 0; i < 16; i++) {
+        const hex = pal[i] || '#00f5c8';
+        const cell = document.createElement('div');
+        cell.className = 'palette-16-cell';
+        cell.innerHTML = `
+          <div class="pal-tier-info">
+            <span class="pal-tier-title">T${String(i+1).padStart(2,'0')}</span>
+            <span class="pal-tier-range">${tierLabels[i]}</span>
+          </div>
+          <div class="pal-inputs-wrap">
+            <input type="color" class="pal-color-input" data-tier="${i}" value="${hex}" />
+            <input type="text" class="pal-hex-input" data-tier="${i}" value="${hex.toUpperCase()}" maxlength="7" />
+          </div>
+        `;
+        pGrid.appendChild(cell);
+      }
+
+      // Bind dynamic inputs inside palette16Grid
+      pGrid.querySelectorAll('.pal-color-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const tier = parseInt(e.target.getAttribute('data-tier'), 10);
+          const val = e.target.value;
+          const hexInp = pGrid.querySelector(`.pal-hex-input[data-tier="${tier}"]`);
+          if (hexInp) hexInp.value = val.toUpperCase();
+          if (window.tpoRenderer && typeof window.tpoRenderer.setPalette16Color === 'function') {
+            window.tpoRenderer.setPalette16Color(tier, val);
+          }
+          document.querySelectorAll('.pal-preset-btn').forEach(b => b.classList.remove('active'));
+        });
+      });
+
+      pGrid.querySelectorAll('.pal-hex-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const tier = parseInt(e.target.getAttribute('data-tier'), 10);
+          let val = e.target.value.trim();
+          if (!val.startsWith('#')) val = '#' + val;
+          if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+            const colInp = pGrid.querySelector(`.pal-color-input[data-tier="${tier}"]`);
+            if (colInp) colInp.value = val;
+            if (window.tpoRenderer && typeof window.tpoRenderer.setPalette16Color === 'function') {
+              window.tpoRenderer.setPalette16Color(tier, val);
+            }
+            document.querySelectorAll('.pal-preset-btn').forEach(b => b.classList.remove('active'));
+          } else {
+            const curHex = pal[tier] || '#00f5c8';
+            inp.value = curHex.toUpperCase();
+          }
+        });
+      });
+
+      // Highlight active preset button if palette matches
+      const presets = (window.VOLUMATH && window.VOLUMATH.PALETTE_PRESETS) || {};
+      document.querySelectorAll('.pal-preset-btn').forEach(b => {
+        const pKey = b.getAttribute('data-pal-preset');
+        const pColors = presets[pKey];
+        if (pColors && Array.isArray(pColors) && pal.length === 16) {
+          const match = pColors.every((c, idx) => c.toLowerCase() === (pal[idx] || '').toLowerCase());
+          b.classList.toggle('active', match);
+        } else {
+          b.classList.remove('active');
+        }
+      });
+    }
   }
 
-  if (btnOpenTheme && themeModal) {
-    btnOpenTheme.addEventListener('click', () => {
-      syncThemeModalUI();
-      themeModal.style.display = 'flex';
-    });
-  }
+  const openThemeModalFn = () => {
+    syncThemeModalUI();
+    if (themeModal) themeModal.style.display = 'flex';
+  };
+
+  if (btnOpenTheme) btnOpenTheme.addEventListener('click', openThemeModalFn);
+  const btnTopBarTheme = document.getElementById('btnTopBarThemeModal');
+  if (btnTopBarTheme) btnTopBarTheme.addEventListener('click', openThemeModalFn);
+  const railToolTheme = document.getElementById('railToolThemeModal');
+  if (railToolTheme) railToolTheme.addEventListener('click', openThemeModalFn);
 
   if (btnCloseTheme && themeModal) {
     btnCloseTheme.addEventListener('click', () => {
@@ -3795,6 +3932,29 @@ function init() {
       }
     });
   }
+
+  // Color Mode Switcher Handlers (Dual Order Flow vs Heatmap 16 Livelli)
+  document.querySelectorAll('.color-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-mode');
+      if (window.tpoRenderer && typeof window.tpoRenderer.setColorMode === 'function') {
+        window.tpoRenderer.setColorMode(mode);
+        syncThemeModalUI();
+      }
+    });
+  });
+
+  // Palette 16 Quick Preset Handlers (1-Click Presets)
+  document.querySelectorAll('.pal-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const presetKey = btn.getAttribute('data-pal-preset');
+      if (window.tpoRenderer && typeof window.tpoRenderer.setPalette16Preset === 'function') {
+        window.tpoRenderer.setPalette16Preset(presetKey);
+        syncThemeModalUI();
+        btn.classList.add('active');
+      }
+    });
+  });
 
   // Pill selector interactions
   document.querySelectorAll('#modalTpoModeSelector .study-pill-btn').forEach(btn => {
@@ -3897,33 +4057,29 @@ function init() {
     });
   });
 
-  // Left Tool Rail Analysis Jumpers
-  safe('toolSqueeze', el => {
+  // Left Tool Rail Analysis Tools (Crosshair & Trendline Dinamici)
+  safe('toolCrosshair', el => {
     el.addEventListener('click', () => {
-      const cockpit = document.getElementById('institutionalCockpit');
-      if (cockpit && cockpit.classList.contains('cockpit-hidden')) {
-        safe('btnToggleCockpit', b => b.click());
-      }
-      const sqCard = document.querySelector('.squeeze-cockpit-card');
-      if (sqCard) {
-        sqCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        sqCard.style.boxShadow = '0 0 25px var(--accent-cyan)';
-        setTimeout(() => sqCard.style.boxShadow = '', 1500);
-      }
+      if (!window.tpoRenderer) return;
+      const active = window.tpoRenderer.toggleCrosshair();
+      el.classList.toggle('active-cyan-glow', active);
+      el.classList.toggle('active-tool', active);
     });
   });
-  safe('toolAudit', el => {
+
+  safe('toolTrendline', el => {
     el.addEventListener('click', () => {
-      const cockpit = document.getElementById('institutionalCockpit');
-      if (cockpit && cockpit.classList.contains('cockpit-hidden')) {
-        safe('btnToggleCockpit', b => b.click());
-      }
-      const card = document.querySelector('.audit-cockpit-card');
-      if (card) {
-        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        card.style.boxShadow = '0 0 25px var(--accent-gold)';
-        setTimeout(() => card.style.boxShadow = '', 1500);
-      }
+      if (!window.tpoRenderer) return;
+      const active = window.tpoRenderer.toggleAnalysisMode();
+      el.classList.toggle('active-cyan-glow', active);
+      el.classList.toggle('active-tool', active);
+    });
+  });
+
+  safe('toolClearAnalysis', el => {
+    el.addEventListener('click', () => {
+      if (!window.tpoRenderer) return;
+      window.tpoRenderer.clearAnalysisLines();
     });
   });
   safe('railAlarmBtn', el => {
@@ -4074,6 +4230,35 @@ function init() {
     bindVA('btnToggleVA');
     bindVA('tabToggleVA');
 
+    // 3D Topological Iso-Hull & Twin Rails (Linee Sottili Spirale Verde/Rossa)
+    const bindIsoHull = (id) => {
+      safe(id, el => {
+        el.addEventListener('click', () => {
+          if (!window.tpoRenderer) return;
+          const active = window.tpoRenderer.toggleIsoHull();
+          el.classList.toggle('active', active);
+          el.classList.toggle('active-tool', active);
+          el.classList.toggle('active-cyan-glow', active);
+          safe('toolIsoHull', b => {
+            b.classList.toggle('active-tool', active);
+            b.classList.toggle('active-cyan-glow', active);
+          });
+          safe('btnToggleIsoHull', b => b.classList.toggle('active', active));
+        });
+      });
+    };
+    bindIsoHull('toolIsoHull');
+    bindIsoHull('btnToggleIsoHull');
+
+    // Sincronizza lo stato iniziale del pulsante sulla rail sinistra
+    if (window.tpoRenderer) {
+      const isIsoOn = window.tpoRenderer.showIsoHull !== false;
+      safe('toolIsoHull', b => {
+        b.classList.toggle('active-tool', isIsoOn);
+        b.classList.toggle('active-cyan-glow', isIsoOn);
+      });
+    }
+
     // Footprint Ladder Panel
     safe('btnToggleLadder', el => {
       el.addEventListener('click', () => {
@@ -4081,7 +4266,116 @@ function init() {
       });
     });
 
-    // ── 3D ADVANCED EXTENSIONS (Split, Beacon, Whale Radar) ──
+    // ── SINGLE DROPDOWN BUTTON PER LE MODALITÀ (RAW, MODO 1, MODO 2, MODO 3) ──
+    safe('btnCloudModeTrigger', el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const container = document.getElementById('cloudModeDropdownContainer');
+        const menu = document.getElementById('cloudModeDropdownMenu');
+        if (container && menu) {
+          const isOpen = container.classList.toggle('open');
+          menu.style.display = isOpen ? 'flex' : 'none';
+        }
+      });
+    });
+
+    // Chiusura al click all'esterno
+    document.addEventListener('click', (e) => {
+      const container = document.getElementById('cloudModeDropdownContainer');
+      const menu = document.getElementById('cloudModeDropdownMenu');
+      if (container && menu && !container.contains(e.target)) {
+        container.classList.remove('open');
+        menu.style.display = 'none';
+      }
+    });
+
+    // Chiusura con tasto ESC
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const container = document.getElementById('cloudModeDropdownContainer');
+        const menu = document.getElementById('cloudModeDropdownMenu');
+        if (container && menu) {
+          container.classList.remove('open');
+          menu.style.display = 'none';
+        }
+      }
+    });
+
+    // Click sulle opzioni nel menu a tendina
+    ['raw', 'modo1', 'modo2', 'modo3'].forEach(m => {
+      safe(`menuItem_${m}`, el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (window.tpoRenderer && typeof window.tpoRenderer.setCloudMode === 'function') {
+            window.tpoRenderer.setCloudMode(m);
+          }
+          const container = document.getElementById('cloudModeDropdownContainer');
+          const menu = document.getElementById('cloudModeDropdownMenu');
+          if (container && menu) {
+            container.classList.remove('open');
+            menu.style.display = 'none';
+          }
+        });
+      });
+    });
+
+    // Retrocompatibilità pulsanti legacy
+    ['btnCloudModeRaw', 'btnCloudMode1', 'btnCloudMode2', 'btnCloudMode3'].forEach(id => {
+      safe(id, el => {
+        el.addEventListener('click', () => {
+          const m = el.getAttribute('data-mode');
+          if (window.tpoRenderer && typeof window.tpoRenderer.setCloudMode === 'function') {
+            window.tpoRenderer.setCloudMode(m);
+          }
+        });
+      });
+    });
+
+    safe('btnToggleCloudMode', el => {
+      el.addEventListener('click', () => {
+        if (window.tpoRenderer && typeof window.tpoRenderer.toggleCloudMode === 'function') {
+          window.tpoRenderer.toggleCloudMode();
+        }
+      });
+    });
+
+    safe('cloudDensitySlider', el => {
+      el.addEventListener('input', e => {
+        if (window.tpoRenderer && typeof window.tpoRenderer.setCloudDensity === 'function') {
+          window.tpoRenderer.setCloudDensity(e.target.value);
+        }
+      });
+    });
+
+    safe('btnToggleArchetype', el => {
+      el.addEventListener('click', () => {
+        if (window.tpoRenderer && typeof window.tpoRenderer.toggleArchetype === 'function') {
+          if (window.VOLUMATH) window.VOLUMATH.isManualArchetype = true;
+          window.tpoRenderer.toggleArchetype();
+        }
+      });
+    });
+
+    safe('btnToggleIsoHull', el => {
+      el.addEventListener('click', () => {
+        if (window.tpoRenderer && typeof window.tpoRenderer.toggleIsoHull === 'function') {
+          window.tpoRenderer.toggleIsoHull();
+        }
+      });
+    });
+
+    // Click sui 7 Archetipi nel Cockpit Topologico per morphing 3D istantaneo
+    ['ellipsoid', 'ribbon', 'hourglass', 'funnel', 'trilobe', 'diamond', 'nebula'].forEach(key => {
+      safe(`topItem_${key}`, el => {
+        el.addEventListener('click', () => {
+          if (window.tpoRenderer && typeof window.tpoRenderer.setArchetype === 'function') {
+            if (window.VOLUMATH) window.VOLUMATH.isManualArchetype = true;
+            window.tpoRenderer.setArchetype(key);
+          }
+        });
+      });
+    });
+
     safe('btnToggleSplitConverge', el => {
       el.addEventListener('click', () => {
         if (window.tpoRenderer && typeof window.tpoRenderer.toggleSplitMode === 'function') {
@@ -4150,15 +4444,21 @@ function init() {
       window.flowChart.setHistory(hInst, hRetail);
     }
     window.addEventListener('resize', () => {
-      if (window.tpoRenderer) { window.tpoRenderer._resize(); window.tpoRenderer.render(); }
+      if (window.tpoRenderer) {
+        window.tpoRenderer._cachedW = 0;
+        window.tpoRenderer._resize();
+        if (typeof window.tpoRenderer.requestRender === 'function') window.tpoRenderer.requestRender();
+        else window.tpoRenderer.render();
+      }
       if (window.chartRenderer) { window.chartRenderer._resize(); window.chartRenderer._schedRender(); }
       if (window.vpRenderer) { window.vpRenderer._resize(); window.vpRenderer.render(); }
       if (window.squeezeGauge && ASSETS[currentAsset]) window.squeezeGauge.render(ASSETS[currentAsset].squeeze);
       if (window.flowChart) window.flowChart.render();
     });
     startLive(); 
-    // _autoConnectGateway(); // Disconnesso su richiesta utente per evitare conflitti con Rithmic Trader Pro
-    console.log('[Volumath] Dashboard inizializzata in modalità offline/disconnessa.');
+    selectAsset('USTEC');
+    _autoConnectGateway(); // Auto-connessione automatica all'avvio a MT5 USTEC
+    console.log('[Volumath] Dashboard inizializzata con auto-connessione istantanea a MT5 USTEC.');
   }, 200);
   } catch (e) {
     console.error("[Volumath] Errore critico durante init:", e);
@@ -4183,14 +4483,28 @@ function syncUIConnectionStatus() {
   const ffpMasterTxt = document.getElementById('ffpMasterToggleTxt');
   const dc = window.activeDataConnector;
 
+  // UTC clock update in top header
+  const topUtc = document.getElementById('topHeaderUtcClock');
+  if (topUtc) {
+    const d = new Date();
+    topUtc.textContent = 'UTC ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ':' + String(d.getUTCSeconds()).padStart(2, '0');
+  }
+
+  const curStatusKey = !dc ? 'none' : (dc.status || 'disconnected');
+  if (window._lastUiConnStatusKey === curStatusKey) return;
+  window._lastUiConnStatusKey = curStatusKey;
+
   if (!dc || dc.status === 'disconnected') {
     if (dot) dot.style.background = 'var(--text3)';
     if (txt) { txt.textContent = 'NOT CONNECTED'; txt.style.color = 'var(--text3)'; }
     if (pStatus) { pStatus.textContent = 'NOT CONNECTED ●'; pStatus.style.color = 'var(--text3)'; }
-    if (headFeedTxt) { headFeedTxt.textContent = 'FEED: DISCONNESSO'; headFeedTxt.style.color = 'var(--text-secondary)'; }
-    if (headFeedDot) headFeedDot.style.background = 'var(--text3)';
+    if (headFeedTxt) { headFeedTxt.textContent = 'USTEC (NASDAQ) MT5 OFFLINE'; headFeedTxt.style.color = 'var(--text-secondary)'; }
+    if (headFeedDot) {
+      headFeedDot.className = 'conn-pulse-dot offline';
+      headFeedDot.style.background = '#64748b';
+    }
     if (btn) {
-      btn.textContent = 'CONNECT TO DATA FEED';
+      btn.textContent = 'CONNECT TO MT5 FEED';
       btn.style.background = 'rgba(0,245,200,0.1)';
       btn.style.color = 'var(--accent)';
       btn.style.borderColor = 'var(--accent)';
@@ -4201,32 +4515,44 @@ function syncUIConnectionStatus() {
     if (powerTxt) powerTxt.textContent = 'CONNETTI';
     if (ffpDot) ffpDot.className = 'ffp-status-dot offline';
     if (ffpState) { ffpState.className = 'ffp-status-state offline'; ffpState.textContent = 'OFFLINE / DISCONNESSO'; }
-    if (ffpNote) ffpNote.textContent = 'Il feed live è disconnesso. Rithmic Trader Pro può operare liberamente senza blocchi di sessione.';
+    if (ffpNote) ffpNote.textContent = 'Il feed live MT5 USTEC è disconnesso.';
     if (ffpMasterBtn) ffpMasterBtn.className = 'ffp-master-toggle-btn connect-mode';
-    if (ffpMasterTxt) ffpMasterTxt.textContent = 'ATTIVA FEED CME RITHMIC';
+    if (ffpMasterTxt) ffpMasterTxt.textContent = 'ATTIVA FEED MT5 USTEC';
 
   } else if (dc.status === 'connecting') {
     if (dot) dot.style.background = 'var(--gold)';
     if (txt) { txt.textContent = 'CONNECTING...'; txt.style.color = 'var(--gold)'; }
     if (pStatus) { pStatus.textContent = 'CONNECTING...'; pStatus.style.color = 'var(--gold)'; }
-    if (headFeedTxt) { headFeedTxt.textContent = 'FEED: CONNESSIONE...'; headFeedTxt.style.color = 'var(--gold)'; }
-    if (headFeedDot) headFeedDot.style.background = 'var(--gold)';
+    if (headFeedTxt) { headFeedTxt.textContent = 'USTEC (NASDAQ) MT5 CONNECTING...'; headFeedTxt.style.color = 'var(--gold)'; }
+    if (headFeedDot) {
+      headFeedDot.className = 'conn-pulse-dot';
+      headFeedDot.style.background = 'var(--gold)';
+    }
 
     if (powerBtn) powerBtn.className = 'header-feed-power-btn connecting';
     if (powerTxt) powerTxt.textContent = 'ATTESA...';
     if (ffpState) { ffpState.className = 'ffp-status-state'; ffpState.textContent = 'CONNESSIONE IN CORSO...'; }
-    if (ffpNote) ffpNote.textContent = 'Inizializzazione Gateway e handshake Rithmic Chicago...';
+    if (ffpNote) ffpNote.textContent = 'Inizializzazione Gateway e handshake MetaTrader 5 USTEC...';
 
   } else if (dc.status === 'connected') {
-    const provName = (dc.provider === 'rithmic' ? 'RITHMIC BULENOX' : dc.provider === 'binance_l2' ? 'BINANCE L2' : dc.provider === 'icmarkets_mt5' ? 'MT5 LIVE' : dc.provider.toUpperCase());
+    const provName = 'MT5 LIVE USTEC';
     if (dot) dot.style.background = 'var(--green)';
     if (txt) { txt.textContent = `${provName} ●`; txt.style.color = 'var(--green)'; }
     if (pStatus) { pStatus.textContent = `${provName} CONNECTED ●`; pStatus.style.color = 'var(--green)'; }
-    if (headFeedTxt) { headFeedTxt.textContent = `FEED: ${provName} ●`; headFeedTxt.style.color = 'var(--accent-cyan)'; }
-    if (headFeedDot) headFeedDot.style.background = 'var(--color-green)';
-    if (liveFooter) {
-      liveFooter.innerHTML = `<span class="status-dot-pulse cyan"></span> ${provName} FEED ACTIVE (CME CHICAGO)`;
+    if (headFeedTxt) { headFeedTxt.textContent = 'USTEC (NASDAQ) MT5 LIVE'; headFeedTxt.style.color = 'var(--accent-cyan)'; }
+    if (headFeedDot) {
+      headFeedDot.className = 'conn-pulse-dot live-pulsing';
+      headFeedDot.style.background = '#00f5c8';
     }
+    if (liveFooter) {
+      liveFooter.innerHTML = `<span class="status-dot-pulse cyan"></span> METATRADER 5 NATIVE FEED (USTEC)`;
+    }
+    const sbTag = document.getElementById('statusBridgeTag');
+    const sbDot = document.getElementById('statusBridgeDot');
+    const sbTxt = document.getElementById('statusBridgeText');
+    if (sbTag) sbTag.className = 'status-indicator-tag positive';
+    if (sbDot) sbDot.className = 'status-dot-pulse green';
+    if (sbTxt) sbTxt.textContent = 'MT5 USTEC: ONLINE (STREAMING REALE)';
     if (btn) {
       btn.textContent = 'DISCONNECT';
       btn.style.background = 'rgba(255,23,68,0.1)';
@@ -4238,25 +4564,28 @@ function syncUIConnectionStatus() {
     if (powerBtn) powerBtn.className = 'header-feed-power-btn connected';
     if (powerTxt) powerTxt.textContent = 'DISCONNETTI';
     if (ffpDot) ffpDot.className = 'ffp-status-dot online';
-    if (ffpState) { ffpState.className = 'ffp-status-state online'; ffpState.textContent = 'LIVE RITHMIC CME ONLINE'; }
-    if (ffpNote) ffpNote.textContent = 'Flusso Order Flow CME attivo. Ticks reali in streaming.';
+    if (ffpState) { ffpState.className = 'ffp-status-state online'; ffpState.textContent = 'LIVE MT5 USTEC ONLINE'; }
+    if (ffpNote) ffpNote.textContent = 'Flusso Order Flow MT5 attivo. Ticks reali USTEC in streaming.';
     if (ffpMasterBtn) ffpMasterBtn.className = 'ffp-master-toggle-btn disconnect-mode';
-    if (ffpMasterTxt) ffpMasterTxt.textContent = 'DISCONNETTI SUBITO (SICURO)';
+    if (ffpMasterTxt) ffpMasterTxt.textContent = 'DISCONNETTI FEED MT5';
 
   } else if (dc.status === 'error') {
     if (dot) dot.style.background = 'var(--red)';
     if (txt) { txt.textContent = 'GATEWAY ERROR'; txt.style.color = 'var(--red)'; }
     if (pStatus) { pStatus.textContent = 'GATEWAY ERROR ●'; pStatus.style.color = 'var(--red)'; }
-    if (headFeedTxt) { headFeedTxt.textContent = 'FEED: ERRORE'; headFeedTxt.style.color = 'var(--red)'; }
-    if (headFeedDot) headFeedDot.style.background = 'var(--red)';
+    if (headFeedTxt) { headFeedTxt.textContent = 'USTEC (NASDAQ) MT5 ERROR'; headFeedTxt.style.color = 'var(--red)'; }
+    if (headFeedDot) {
+      headFeedDot.className = 'conn-pulse-dot offline';
+      headFeedDot.style.background = 'var(--red)';
+    }
 
     if (powerBtn) powerBtn.className = 'header-feed-power-btn disconnected';
     if (powerTxt) powerTxt.textContent = 'RIPROVA';
     if (ffpDot) ffpDot.className = 'ffp-status-dot offline';
     if (ffpState) { ffpState.className = 'ffp-status-state offline'; ffpState.textContent = 'ERRORE CONNESSIONE'; }
-    if (ffpNote) ffpNote.textContent = 'Gateway non raggiungibile sulla porta 8888 o bridge interrotto.';
+    if (ffpNote) ffpNote.textContent = 'Gateway non raggiungibile sulla porta 8888 o bridge MT5 interrotto.';
     if (ffpMasterBtn) ffpMasterBtn.className = 'ffp-master-toggle-btn connect-mode';
-    if (ffpMasterTxt) ffpMasterTxt.textContent = 'RIPROVA CONNESSIONE';
+    if (ffpMasterTxt) ffpMasterTxt.textContent = 'RIPROVA CONNESSIONE MT5';
   }
 }
 
@@ -4274,9 +4603,9 @@ window.toggleDataFeed = async function() {
     if (powerTxt) powerTxt.textContent = 'DISCONNESSIONE...';
     if (masterTxt) masterTxt.textContent = 'DISCONNESSIONE...';
 
-    // 1. Arresta il bridge Python sul server backend e uccide processi Rithmic
+    // 1. Arresta il feeder MT5 sul backend
     try {
-      await fetch('/api/feed/disconnect');
+      await fetch('/api/feed/disconnect', { method: 'POST' });
     } catch(e) {}
 
     // 2. Disconnette il client WebSocket e azzera il connettore
@@ -4289,11 +4618,11 @@ window.toggleDataFeed = async function() {
     console.log('[Volumath] ▶ Attivazione feed richiesta da pannello utente...');
     if (powerBtn) powerBtn.className = 'header-feed-power-btn connecting';
     if (powerTxt) powerTxt.textContent = 'CONNESSIONE...';
-    if (masterTxt) masterTxt.textContent = 'AVVIO FEED RITHMIC...';
+    if (masterTxt) masterTxt.textContent = 'AVVIO FEED MT5 USTEC...';
 
-    // 1. Avvia il bridge Python sul server backend
+    // 1. Avvia il feeder MT5 sul backend
     try {
-      await fetch('/api/feed/connect');
+      await fetch('/api/feed/connect', { method: 'POST' });
     } catch(e) {}
 
     // 2. Connette il client WebSocket al Gateway locale
@@ -4305,28 +4634,27 @@ window.toggleDataFeed = async function() {
 function _autoConnectGateway() {
   if (window.activeDataConnector && window.activeDataConnector.status === 'connected') return;
 
-  console.log('[Volumath] Tentativo di connessione al Gateway locale (Porta 8888)...');
+  console.log('[Volumath] Connessione al Gateway locale MT5 USTEC (Porta 8888)...');
   
   if (window.activeDataConnector) {
     try { window.activeDataConnector.disconnect(); } catch(e) {}
     window.activeDataConnector = null;
   }
   
-  // Provider esclusivo attivo: Rithmic Bulenox
-  const prov = 'rithmic';
-  const uName = (window.currentUser && window.currentUser.name) || (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || 'BX07109';
-  const uPass = 'XviCs7g8uL';
+  // Provider esclusivo attivo: MetaTrader 5 USTEC
+  const prov = 'icmarkets_mt5';
+  const uName = 'MT5_USTEC';
 
-  const dc = new window.VOLUMATH.DataConnector(prov, { username: uName, password: uPass, server: 'Bulenox' });
+  const dc = new window.VOLUMATH.DataConnector(prov, { username: uName, server: 'MT5' });
   window.activeDataConnector = dc;
 
   const origOnConnect = dc._onConnect ? dc._onConnect.bind(dc) : null;
   dc._onConnect = () => {
     if (origOnConnect) origOnConnect();
-    const cur = (window.VOLUMATH && window.VOLUMATH.currentAsset) || window.currentAsset || currentAsset || 'ES';
+    const cur = 'USTEC';
     dc.subscribe(cur);
     syncUIConnectionStatus();
-    console.log(`[Volumath] ✅ Gateway connesso con provider: ${prov.toUpperCase()} — Simbolo: ${cur}`);
+    console.log(`[Volumath] ✅ Gateway connesso con provider MT5 NATIVE — Simbolo: ${cur}`);
   };
 
   dc.connect();

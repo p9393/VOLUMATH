@@ -1,0 +1,16 @@
+VOLUMATH - COPIA LOCALE DI VALUTAZIONE
+
+Questa copia serve a verificare l'installazione su Windows. Non e un prodotto pronto alla vendita: accesso, pagamenti e licenze non sono collegati a un servizio reale. Le schermate account interne sono dimostrative.
+
+Requisiti verificati nell'ambiente di sviluppo: Windows 64 bit, MetaTrader 5 collegato al broker, Node.js e Python 3.14 64 bit con pip, accesso Internet per installare le dipendenze. Compatibilita con altri sistemi e versioni non ancora verificata.
+
+1. Estrai l'archivio in una cartella scrivibile del tuo PC.
+2. Installa Node.js LTS e Python 3.14 64 bit da fonti ufficiali, con i comandi disponibili nel PATH.
+3. Avvia INSTALLA_DIPENDENZE.bat e attendi la fine senza errori.
+4. In MetaTrader 5 apri File > Apri cartella dati; copia i file della cartella Indicatori_MT5 in MQL5\Indicators. Riavvia MT5 o aggiorna il Navigatore.
+5. Apri i grafici USTEC, XAUUSD, US500 ed EURUSD del broker e applica l'indicatore TPO ADVANCED corrispondente con Export Master attivo. I nomi dei simboli devono coincidere con quelli indicati.
+6. Con MT5 connesso, fai doppio clic su AVVIA_VOLUMATH.vbs. Si apre il browser; usa il menu degli strumenti.
+
+I gateway usano le porte locali 18890-18893. Se una porta e occupata o il browser non si apre, controlla i servizi in ascolto e le installazioni Node/Python.
+
+I dati CFD dipendono dal broker: volume e delta possono essere stime da quotazioni; il book puo essere sintetico. Non costituiscono raccomandazioni operative.

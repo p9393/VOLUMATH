@@ -26,6 +26,23 @@ function hexAlpha(hex, a) {
   return `rgba(${r},${g},${b},${a})`;
 }
 
+// Rows are ordered from high to low; ties expand toward the higher price.
+function contiguousValueArea(rows, fraction = 0.70) {
+  const volumes = rows.map(r => Math.max(0, Number(r.totalVol) || 0));
+  const total = volumes.reduce((sum, value) => sum + value, 0);
+  if (!total) return null;
+  let poc = 0;
+  for (let i = 1; i < volumes.length; i++) if (volumes[i] > volumes[poc]) poc = i;
+  let high = poc, low = poc, accumulated = volumes[poc];
+  while (accumulated < total * fraction && (high > 0 || low < volumes.length - 1)) {
+    const above = high > 0 ? volumes[high - 1] : -1;
+    const below = low < volumes.length - 1 ? volumes[low + 1] : -1;
+    if (above >= below && above >= 0) accumulated += volumes[--high];
+    else accumulated += volumes[++low];
+  }
+  return { poc, high, low, accumulated, total };
+}
+
 class VolumeProfileRenderer {
   constructor(canvasId) {
     this.canvas  = document.getElementById(canvasId);
@@ -38,10 +55,20 @@ class VolumeProfileRenderer {
     if (!this.canvas) return;
     const c = this.canvas;
     const parent = c.parentElement;
-    if (parent) {
-      c.width  = parent.clientWidth;
-      c.height = parent.clientHeight;
+    if (parent && parent.clientWidth > 0 && parent.clientHeight > 0) {
+      if (c.width !== parent.clientWidth || c.height !== parent.clientHeight) {
+        c.width  = parent.clientWidth;
+        c.height = parent.clientHeight;
+      }
     }
+  }
+
+  _schedRender() {
+    if (this._raf) return;
+    this._raf = requestAnimationFrame(() => {
+      this._raf = null;
+      this.render();
+    });
   }
 
   setAsset(a) { this.asset = a; this._resize(); this.render(); }
@@ -124,7 +151,7 @@ class VolumeProfileRenderer {
           Object.keys(s.footprint).forEach(p => {
             const pf = parseFloat(p);
             // Se il prezzo del footprint ricade in questo step di riga
-            if (pf <= row.price && pf > (row.price - priceStep)) {
+            if (pf <= row.price && (pf > (row.price - priceStep) || (r === ROWS - 1 && pf >= lowPrice))) {
               vol   += s.footprint[p].v;
               buyV  += s.footprint[p].b;
               sellV += s.footprint[p].s;
@@ -135,8 +162,6 @@ class VolumeProfileRenderer {
         row.buyVol    += buyV;
         row.sellVol   += sellV;
         row.totalVol  += vol;
-        row.instVol   += vol * (Math.abs(s.instDelta) / (Math.abs(s.rawDelta) + Math.abs(s.instDelta) || 1));
-        row.retailVol += vol * (Math.abs(s.rawDelta)  / (Math.abs(s.rawDelta) + Math.abs(s.instDelta) || 1));
         row.periodIdx  = si;
       });
     });
@@ -145,30 +170,35 @@ class VolumeProfileRenderer {
 
     // ── Assign per-row color index by volume rank (top vol = index 0) ──
     const volRanked = [...rows]
-      .filter(r => r.totalVol > 5000)
+      .filter(r => r.totalVol > 0)
       .sort((a, b) => b.totalVol - a.totalVol);
     const colorMap  = new Map(); // row.r → VP16 index
     volRanked.forEach((row, idx) => colorMap.set(row.r, idx % 16));
     const totalSum    = rows.reduce((s, r) => s + r.totalVol, 0);
 
+    if (!(totalSum > 0)) {
+      ctx.fillStyle = '#a8b5c9';
+      ctx.font = '14px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('PROFILO NON DISPONIBILE', W / 2, H / 2);
+      return;
+    }
+
     // ── Value Area (70%) ──────────────────────────────────────────
     const sortedByVol = [...rows].sort((a, b) => b.totalVol - a.totalVol);
-    let accumulated   = 0;
+    const valueArea   = contiguousValueArea(rows);
+    let accumulated   = valueArea.accumulated;
     const vaSet       = new Set();
-    for (const row of sortedByVol) {
-      accumulated += row.totalVol;
-      vaSet.add(row.r);
-      if (accumulated >= totalSum * 0.70) break;
-    }
+    for (let i = valueArea.high; i <= valueArea.low; i++) vaSet.add(i);
     const vaArr  = [...vaSet].sort((a, b) => a - b);
-    const vahRow = vaArr[0];
-    const valRow = vaArr[vaArr.length - 1];
-    const pocRow = sortedByVol[0].r;
+    const vahRow = vaArr.length > 0 ? vaArr[0] : 0;
+    const valRow = vaArr.length > 0 ? vaArr[vaArr.length - 1] : Math.max(0, ROWS - 1);
+    const pocRow = valueArea.poc;
 
     // HVN: rows with vol > 70% of max
     // LVN: rows with vol < 15% of max
     const hvnRows = rows.filter(r => r.totalVol > maxTotalVol * 0.70 && r.r !== pocRow);
-    const lvnRows = rows.filter(r => r.totalVol < maxTotalVol * 0.15 && r.totalVol > 5000);
+    const lvnRows = rows.filter(r => r.totalVol < maxTotalVol * 0.15 && r.totalVol > 0);
 
     // ── Value Area shade ──────────────────────────────────────────
     const vaGrad = ctx.createLinearGradient(PAD_LEFT, 0, PAD_LEFT + CHART_W, 0);
@@ -181,7 +211,7 @@ class VolumeProfileRenderer {
     // ── Draw bars — MAXIMUM COLOR MODE ────────────────────────────
     rows.forEach(row => {
       const { r, totalVol, buyVol, sellVol, instVol } = row;
-      if (totalVol < 5000) return;
+      if (totalVol <= 0) return;
 
       const y    = row2Y(r) + 1;
       const h    = ROW_H - 2;
@@ -280,9 +310,6 @@ class VolumeProfileRenderer {
       }
 
       // ── Inst strip (bottom 2px, buy color) ───────────────────
-      const instW = (instVol / maxTotalVol) * maxW;
-      ctx.fillStyle   = hexAlpha(buyColor, 0.55);
-      ctx.fillRect(x0, y + h - 2, instW, 2);
 
       // ── Volume label on bar ───────────────────────────────────
       if (bW > 55) {
@@ -334,16 +361,7 @@ class VolumeProfileRenderer {
     ctx.beginPath(); ctx.moveTo(PAD_LEFT, pocY); ctx.lineTo(W - PAD_RIGHT + 10, pocY); ctx.stroke();
     ctx.shadowBlur  = 0;
 
-    // ── VWAP (simulated as weighted avg) ─────────────────────────
-    const vwapPrice = rows.reduce((s, r) => s + r.price * r.totalVol, 0) / totalSum;
-    const vwapY     = price2Y(vwapPrice);
-    ctx.strokeStyle = '#e040fb';
-    ctx.lineWidth   = 1.5;
-    ctx.setLineDash([12, 6]);
-    ctx.shadowColor = '#e040fb';
-    ctx.shadowBlur  = 6;
-    ctx.beginPath(); ctx.moveTo(PAD_LEFT, vwapY); ctx.lineTo(W - PAD_RIGHT, vwapY); ctx.stroke();
-    ctx.setLineDash([]); ctx.shadowBlur = 0;
+    // ── VWAP (volume-weighted avg) ─────────────────────────
 
     // ── HVN/LVN labels ───────────────────────────────────────────
     hvnRows.slice(0, 3).forEach(row => {
@@ -397,7 +415,7 @@ class VolumeProfileRenderer {
     // VAH
     ctx.fillStyle = 'rgba(0,245,200,0.9)';
     const vahPrice = highPrice - vahRow * priceStep;
-    const valPrice = highPrice - valRow * priceStep;
+    const valPrice = highPrice - (valRow + 1) * priceStep;
     ctx.fillText(`VAH ${window.VOLUMATH.formatPrice(this.asset, vahPrice)}`, W - PAD_RIGHT + 4, vahY + 4);
     ctx.fillText(`VAL ${window.VOLUMATH.formatPrice(this.asset, valPrice)}`, W - PAD_RIGHT + 4, valY - 2);
 
@@ -406,16 +424,14 @@ class VolumeProfileRenderer {
     const pocPrice = highPrice - pocRow * priceStep;
     ctx.fillText(`POC ${window.VOLUMATH.formatPrice(this.asset, pocPrice)}`, W - PAD_RIGHT + 4, pocY + 4);
 
-    // VWAP
-    ctx.fillStyle = '#e040fb';
-    ctx.fillText(`VWAP ${window.VOLUMATH.formatPrice(this.asset, vwapPrice)}`, W - PAD_RIGHT + 4, vwapY + 4);
 
     // ── Header ────────────────────────────────────────────────────
     // Title
     ctx.fillStyle = 'rgba(0,245,200,0.95)';
     ctx.font      = 'bold 13px "Orbitron",sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`VOLUME PROFILE — ${this.asset}`, PAD_LEFT, 30);
+    const profileLabel = allSess.some(s => s._isCfdProxy) ? 'PROFILO FLUSSO CFD (PROXY)' : 'VOLUME PROFILE';
+    ctx.fillText(`${profileLabel} — ${this.asset}`, PAD_LEFT, 30);
 
     // Session dots
     allSess.forEach((s, i) => {
@@ -437,7 +453,7 @@ class VolumeProfileRenderer {
       { label: 'VA ROWS',   val: vaArr.length },
       { label: 'HVN',       val: hvnRows.length },
       { label: 'LVN',       val: lvnRows.length },
-      { label: 'VA WIDTH',  val: ((vahRow - valRow) * priceStep).toFixed(1) + 'pts' },
+      { label: 'VA WIDTH',  val: ((valRow - vahRow + 1) * priceStep).toFixed(1) + 'pts' },
     ];
     let sx = PAD_LEFT;
     stats.forEach(st => {
@@ -493,10 +509,9 @@ class VolumeProfileRenderer {
     ctx.fillText('▲ BUY', PAD_LEFT, PAD_TOP + CHART_H + 18);
     ctx.fillStyle = 'rgba(255,82,82,0.6)';
     ctx.fillText('▼ SELL', PAD_LEFT + 50, PAD_TOP + CHART_H + 18);
-    ctx.fillStyle = 'rgba(0,245,200,0.5)';
-    ctx.fillText('━ INST', PAD_LEFT + 110, PAD_TOP + CHART_H + 18);
   }
 }
 
 window.VOLUMATH.VPRenderer = VolumeProfileRenderer;
+window.VOLUMATH.contiguousValueArea = contiguousValueArea;
 })();
