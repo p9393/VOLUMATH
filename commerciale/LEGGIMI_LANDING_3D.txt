@@ -1,0 +1,5 @@
+VOLUMATH - landing 3D
+1. Estrai questo zip nella cartella principale del repository VOLUMATH (quella con .git).
+   Il file finisce in commerciale/landing/landing-3d.html
+2. Fai doppio clic su push-landing.bat (oppure lancia i comandi git a mano).
+Il tuo index.html originale non viene toccato.
