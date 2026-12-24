@@ -132,7 +132,7 @@ footer .risk{max-width:920px;margin-top:14px;font-size:.76rem;line-height:1.55}
 .hero .cv canvas,#c1{display:block!important;width:100%!important;height:100%!important;min-height:390px!important;visibility:visible!important;opacity:1!important}
 .hero .hud,.hero .foot{display:flex!important;visibility:visible!important;opacity:1!important}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr!important}.hero h1{font-size:clamp(2.6rem,9vw,4.3rem)!important}.hero .cv,.hero .cv canvas,#c1{height:330px!important;min-height:330px!important}}
-</style><link rel="stylesheet" href="landing-light.css?v=3">
+</style><link rel="stylesheet" href="landing-light.css?v=4">
 </head>
 <body>
 <div class="glow"></div><div class="gridbg"></div>
@@ -176,15 +176,15 @@ footer .risk{max-width:920px;margin-top:14px;font-size:.76rem;line-height:1.55}
 <div class="reveal"><span class="eyebrow">LABORATORIO 3D</span>
 <h2>Il motore reale, <span>nelle tue mani</span></h2>
 <p class="mut" style="margin-top:10px">Qui gira il vero motore di rendering della nuvola di VOLUMATH. Trascina per orbitare (tasto destro per spostare), usa la rotella per lo zoom, doppio clic per riportare la vista di default.</p>
-<ul class="list"><li><b>Quattro modalitA</b> â€“ Cluster, Delta, Value Area 70% e Matrice RAW</li><li><b>Sette archetipi topologici</b> â€“ dalla forma della nuvola alla lettura della struttura</li><li><b>Quattro viste</b> â€“ 3D orbitale, tempo/prezzo, profilo di densitA, dall'alto</li><li><b>Livelli chiave</b> â€“ POC, Value Area, flussi e superficie KDE attivabili a piacere</li></ul>
-<div class="legend"><span>Sessione dimostrativa generata: il motore A quello reale, i dati non sono quotazioni di mercato.</span></div></div>
+<ul class="list"><li><b>Quattro modalit&agrave;</b> &mdash; Cluster, Delta, Value Area 70% e Matrice RAW</li><li><b>Sette archetipi topologici</b> &mdash; dalla forma della nuvola alla struttura</li><li><b>Quattro viste</b> &mdash; orbitale 3D, tempo e prezzo, profilo e vista dall'alto</li><li><b>Livelli chiave</b> &mdash; POC, Value Area, flussi e superficie KDE</li></ul>
+<div class="legend"><span>Sessione dimostrativa generata: i dati non sono quotazioni di mercato.</span></div></div>
 <div class="reveal"><div class="stage">
-<div class="hud"><span>LABORATORIO A motore reale VOLUMATH</span><span class="live">â— demo</span></div>
+<div class="hud"><span>LABORATORIO &middot; MOTORE VOLUMATH</span><span class="live">&#9679; DEMO</span></div>
 <div class="cv"><canvas id="c2" aria-label="Laboratorio 3D interattivo con il motore VOLUMATH"></canvas></div>
-<div class="foot"><span id="cap2">Modo 1 A Quantum Clusters</span><span>Trascina A rotella A doppio clic = reset</span></div>
+<div class="foot"><span id="cap2">Modo 1 &middot; Quantum Clusters</span><span>Trascina &middot; rotella per zoom &middot; doppio clic per ripristinare</span></div>
 </div>
 <div class="ctrls">
-<div class="row"><label>MODALITÃ€</label><div class="modes" id="gMode"><button class="on" data-m="modo1">Cluster</button><button data-m="modo2">Delta</button><button data-m="modo3">Value 70%</button><button data-m="raw">RAW</button></div></div>
+<div class="row"><label>MODALIT&Agrave;</label><div class="modes" id="gMode"><button class="on" data-m="modo1">Cluster</button><button data-m="modo2">Delta</button><button data-m="modo3">Value 70%</button><button data-m="raw">RAW</button></div></div>
 <div class="row"><label>VISTA</label><div class="modes" id="gView"><button class="on" data-v="3d_orbit">3D orbitale</button><button data-v="2d_front">Tempo / Prezzo</button><button data-v="2d_profile">Profilo</button><button data-v="top_down">Dall'alto</button></div></div>
 <div class="row"><label>ARCHETIPO</label><select id="arch"><option value="ellipsoid">Ellissoide gravitazionale</option><option value="ribbon">Nastro elicoidale</option><option value="hourglass">Clessidra a doppio lobo</option><option value="funnel">Imbuto di assorbimento</option><option value="trilobe">Trilobo</option><option value="diamond">Diamante</option><option value="nebula">Nebulosa dispersa</option></select></div>
 <div class="row"><label>LIVELLI</label><div class="modes" id="gTg"><button class="tg" data-t="toggleManifold">KDE</button><button class="tg on" data-t="toggleIsoHull">Involucro</button><button class="tg on" data-t="toggleGoldenPoc">POC</button><button class="tg on" data-t="toggleValueArea">Value Area</button><button class="tg on" data-t="toggleStreamlines">Flussi</button></div></div>

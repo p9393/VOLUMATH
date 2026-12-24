@@ -32,3 +32,15 @@ header .btn-p:focus-visible,header .logo:focus-visible{outline:3px solid #007f80
 .hero .cta .btn:focus-visible{outline:3px solid #007f80;outline-offset:4px}
 @media(max-width:600px){.hero h1{line-height:1.2!important}.hero .cta .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.hero .cta .btn{transition:none}.hero .cta .btn:hover,.hero .cta .btn:focus-visible{transform:none}}
+
+/* Comandi del laboratorio 3D */
+#lab .legend{padding:12px 15px;border:1px solid #cbe3e4;border-radius:12px;background:#edf8f7;line-height:1.5}
+#lab .ctrls{gap:12px;margin-top:18px;padding:20px;background:linear-gradient(145deg,#fff,#edf7f7);border:1px solid #d2e5e7;border-radius:18px;box-shadow:0 12px 30px #174c5b16,inset 0 1px #fff}
+#lab .ctrls .row{gap:8px}#lab .ctrls label{color:#436270;font-weight:750;letter-spacing:.09em;min-width:86px}#lab .ctrls .modes{gap:7px}
+#lab .ctrls button,#lab .ctrls select{min-height:36px;padding:8px 13px;border:1px solid #bbd9dd;border-radius:10px;background:linear-gradient(145deg,#fff,#eaf5f5);color:#285963;box-shadow:inset 0 1px #fff,0 3px 0 #c8e0e1,0 6px 12px #174c5b10;font-size:.75rem;font-weight:650;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s}
+#lab .ctrls button.on{border-color:#43aaa9;background:linear-gradient(135deg,#4fd6c7,#82cbe9);color:#07383c;box-shadow:inset 0 1px #ffffffbf,0 3px 0 #63adad,0 7px 15px #008f9126}
+#lab .ctrls button:hover,#lab .ctrls button:focus-visible,#lab .ctrls select:focus-visible{transform:translateY(-2px);border-color:#45aaa9;box-shadow:inset 0 1px #fff,0 5px 0 #91c9c9,0 10px 20px #008f9133;outline:2px solid transparent}
+#lab .ctrls button:focus-visible,#lab .ctrls select:focus-visible{outline:3px solid #007f80;outline-offset:3px}
+#lab .stage .foot{color:#d8e7ef;text-shadow:0 1px 3px #000}
+@media(max-width:600px){#lab .ctrls{padding:15px}#lab .ctrls label{min-width:100%}#lab .ctrls select{max-width:100%}}
+@media(prefers-reduced-motion:reduce){#lab .ctrls button,#lab .ctrls select{transition:none}#lab .ctrls button:hover,#lab .ctrls button:focus-visible{transform:none}}
