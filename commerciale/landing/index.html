@@ -132,7 +132,7 @@ footer .risk{max-width:920px;margin-top:14px;font-size:.76rem;line-height:1.55}
 .hero .cv canvas,#c1{display:block!important;width:100%!important;height:100%!important;min-height:390px!important;visibility:visible!important;opacity:1!important}
 .hero .hud,.hero .foot{display:flex!important;visibility:visible!important;opacity:1!important}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr!important}.hero h1{font-size:clamp(2.6rem,9vw,4.3rem)!important}.hero .cv,.hero .cv canvas,#c1{height:330px!important;min-height:330px!important}}
-</style><link rel="stylesheet" href="landing-light.css?v=4">
+</style><link rel="stylesheet" href="landing-light.css?v=5">
 </head>
 <body>
 <div class="glow"></div><div class="gridbg"></div>
@@ -202,11 +202,11 @@ footer .risk{max-width:920px;margin-top:14px;font-size:.76rem;line-height:1.55}
 <section id="viste"><div class="wrap">
 <div class="sec-h reveal"><small>DALLA PIATTAFORMA</small><h2>Quattro prospettive sulla <span>stessa nuvola</span></h2><p>Schermate reali di VOLUMATH: orbitale, frontale, laterale e dall'alto.</p></div>
 <div class="gal reveal">
-<figure><img loading="lazy" alt="Vista orbitale" src="gold-orbitale.png"><figcaption>Vista orbitale</figcaption></figure>
-<figure><img loading="lazy" alt="Vista frontale tempo/prezzo" src="gold-frontale.png"><figcaption>Frontale A tempo e prezzo</figcaption></figure>
-<figure><img loading="lazy" alt="Vista laterale profilo" src="gold-laterale.png"><figcaption>Laterale A profilo di densitA</figcaption></figure>
-<figure><img loading="lazy" alt="Vista dall'alto" src="gold-alto.png"><figcaption>Dall'alto A tempo e profonditA delta</figcaption></figure>
-</div></div></section>
+<figure><button type="button" class="view-zoom" aria-label="Ingrandisci Vista orbitale"><img loading="lazy" alt="Vista orbitale" src="gold-orbitale.png"><span aria-hidden="true">&#x2922; Ingrandisci</span></button><figcaption>Vista orbitale</figcaption></figure>
+<figure><button type="button" class="view-zoom" aria-label="Ingrandisci Vista frontale tempo/prezzo"><img loading="lazy" alt="Vista frontale tempo/prezzo" src="gold-frontale.png"><span aria-hidden="true">&#x2922; Ingrandisci</span></button><figcaption>Frontale &middot; tempo e prezzo</figcaption></figure>
+<figure><button type="button" class="view-zoom" aria-label="Ingrandisci Vista laterale profilo"><img loading="lazy" alt="Vista laterale profilo" src="gold-laterale.png"><span aria-hidden="true">&#x2922; Ingrandisci</span></button><figcaption>Laterale &middot; profilo di densit&agrave;</figcaption></figure>
+<figure><button type="button" class="view-zoom" aria-label="Ingrandisci Vista dall'alto"><img loading="lazy" alt="Vista dall'alto" src="gold-alto.png"><span aria-hidden="true">&#x2922; Ingrandisci</span></button><figcaption>Dall'alto &middot; tempo e profondit&agrave; delta</figcaption></figure>
+</div></div><dialog class="view-dialog" aria-labelledby="view-dialog-caption"><div class="view-dialog-bar"><p id="view-dialog-caption"></p><button type="button" class="view-dialog-close" aria-label="Chiudi immagine">&times;</button></div><img alt="" class="view-dialog-image"></dialog></section>
 
 <section id="bridge"><div class="wrap">
 <div class="sec-h reveal"><small>BRIDGE MT5</small><h2>Il percorso del dato, <span>sempre visibile</span></h2><p>Dal terminale alla lettura: ogni passaggio mostra il proprio stato.</p></div>
@@ -5150,7 +5150,18 @@ document.querySelectorAll('.tilt').forEach(function(el){el.addEventListener('mou
 })();
 function demo(e){e.preventDefault();document.getElementById('msg').textContent='Modulo dimostrativo: nessun invio reale. Collegare qui il servizio di raccolta email.';return false}
 </script>
-</body>
+<script>
+(function(){
+  var dialog=document.querySelector('.view-dialog');
+  var image=dialog.querySelector('.view-dialog-image');
+  var caption=dialog.querySelector('#view-dialog-caption');
+  document.querySelectorAll('#viste .view-zoom').forEach(function(button){
+    button.addEventListener('click',function(){var source=button.querySelector('img');image.src=source.currentSrc || source.src;image.alt=source.alt;caption.textContent=source.alt;dialog.showModal();});
+  });
+  dialog.querySelector('.view-dialog-close').addEventListener('click',function(){dialog.close();});
+  dialog.addEventListener('click',function(event){if(event.target===dialog)dialog.close();});
+})();
+</script></body>
 </html>
 <!-- XPR_NATIVE_FORM_GUARD_V2 -->
 <script>(function(){
