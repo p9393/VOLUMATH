@@ -17,3 +17,18 @@ header .btn-p{flex-shrink:0;box-shadow:0 8px 18px #008f913d,inset 0 1px #ffffff9
 header .btn-p:focus-visible,header .logo:focus-visible{outline:3px solid #007f80;outline-offset:3px}
 @media(max-width:940px){header .nav{min-height:70px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px;row-gap:8px}header nav{order:3;width:100%;overflow-x:auto;scrollbar-width:thin}header nav ul{display:flex;width:max-content;gap:4px}header nav a{padding:8px 10px}header .btn-p{margin-left:auto;padding:10px 13px;font-size:.8rem}}
 @media(prefers-reduced-motion:reduce){header .logo,header .logo i,header nav a,header nav a::after{transition:none}header nav a:hover,header nav a:focus-visible,header .logo:hover{transform:none}}
+
+/* Titolo e azioni principali della hero */
+.hero h1{line-height:1.18!important;overflow:visible;padding-bottom:.08em;letter-spacing:-.035em!important}
+.hero h1 span{display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding-bottom:.08em}
+.hero .cta{gap:14px;align-items:center}
+.hero .cta .btn{position:relative;min-height:54px;justify-content:center;gap:16px;padding:14px 21px;border-radius:12px;font-weight:700;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.hero .cta .btn span{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;font-size:1.05rem;line-height:1}
+.hero .cta .btn-p{color:#062f35;background:linear-gradient(135deg,#54e4d5,#73b5f4);border:1px solid #54caca;box-shadow:inset 0 1px 0 #ffffffc9,0 5px 0 #409a9d,0 12px 24px #008f913d}
+.hero .cta .btn-p span{background:#ffffff78;color:#07565b}
+.hero .cta .btn-g{color:#075e64;background:linear-gradient(145deg,#fff,#e8f7f7);border:1px solid #a8d8d8;box-shadow:inset 0 1px 0 #fff,0 5px 0 #b9d9da,0 12px 24px #2866771c}
+.hero .cta .btn-g span{background:#d7f1ef;color:#087e84}
+.hero .cta .btn:hover,.hero .cta .btn:focus-visible{transform:translateY(-3px);box-shadow:inset 0 1px 0 #fff,0 8px 0 #65aeb0,0 15px 28px #008f914d;outline:2px solid transparent}
+.hero .cta .btn:focus-visible{outline:3px solid #007f80;outline-offset:4px}
+@media(max-width:600px){.hero h1{line-height:1.2!important}.hero .cta .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){.hero .cta .btn{transition:none}.hero .cta .btn:hover,.hero .cta .btn:focus-visible{transform:none}}
