@@ -1,11 +1,11 @@
-﻿# VoluMath Futures: base multifeed
+# VoluMath Futures: base multifeed
 
-Questa cartella è una fondazione tecnica separata dalla versione MT5. Non è ancora una copia operativa della piattaforma: non include una connessione CQG o Rithmic, autenticazione clienti, trading o dati di mercato. Non avvia né modifica il bridge MT5.
+Questa cartella è una fondazione tecnica separata dalla versione MT5. Non è ancora una copia operativa della piattaforma: non include una connessione CQG, TT, Rithmic o Teton, autenticazione clienti, trading o dati di mercato. Non avvia né modifica il bridge MT5.
 
 ## Struttura
 
 - `src/providers/adapter.js`: interfaccia dei connettori.
-- `src/providers/cqg.js` e `rithmic.js`: segnaposto non connessi. `connect()` e `subscribe()` restituiscono un errore esplicito.
+- `src/providers/cqg.js`, `tt.js`, `rithmic.js` e `teton.js`: segnaposto non connessi. `connect()` e `subscribe()` restituiscono un errore esplicito.
 - `src/index.js`: selezione esplicita dei provider e stato delle integrazioni.
 - `test/`: verifiche dei comportamenti di sicurezza dello stato non implementato.
 
@@ -19,8 +19,10 @@ La disponibilità di storico, profondità, aggressione e volumi dipende da forni
 
 ## Prossimi passaggi
 
-1. Ottenere da CQG e Rithmic le condizioni per sviluppatori, SDK/API e diritti necessari per distribuzione e dati.
+1. Ottenere da CQG, TT, Rithmic e dal fornitore di Teton le condizioni per sviluppatori, SDK/API e diritti necessari per distribuzione e dati.
 2. Scegliere il primo feed e predisporre ambiente di prova e conto abilitato, senza salvare credenziali nel repository.
 3. Implementare il connettore autorizzato, gli stati e le riconnessioni in base alle sue specifiche, poi collaudare con dati di test autorizzati.
 4. Definire e verificare l'adattamento al motore VoluMath, sessioni e scadenze, prima di presentare la versione come operativa.
 5. Implementare separatamente account e licenze; i pulsanti della landing sono percorsi informativi, non login.
+
+Teton ? principalmente un servizio di instradamento ordini associato a Sierra Chart: non si presume che fornisca direttamente dati di mercato tramite un API esterna. TT e gli altri servizi vanno verificati per disponibilit?, diritti, dati e modalit? di integrazione prima di promettere compatibilit?. I segnaposto non stabiliscono una connessione.
