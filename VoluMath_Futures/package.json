@@ -1,0 +1,8 @@
+﻿{
+  "name": "volumath-futures-foundation",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Fondazione separata per i feed futures VoluMath",
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=18" }
+}
