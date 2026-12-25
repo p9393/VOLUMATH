@@ -132,14 +132,14 @@ footer .risk{max-width:920px;margin-top:14px;font-size:.76rem;line-height:1.55}
 .hero .cv canvas,#c1{display:block!important;width:100%!important;height:100%!important;min-height:390px!important;visibility:visible!important;opacity:1!important}
 .hero .hud,.hero .foot{display:flex!important;visibility:visible!important;opacity:1!important}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr!important}.hero h1{font-size:clamp(2.6rem,9vw,4.3rem)!important}.hero .cv,.hero .cv canvas,#c1{height:330px!important;min-height:330px!important}}
-</style><link rel="stylesheet" href="landing-light.css?v=6">
+</style><link rel="stylesheet" href="landing-light.css?v=7">
 </head>
 <body>
 <div class="glow"></div><div class="gridbg"></div>
 <header><div class="wrap nav">
 <a href="#top" class="logo"><i><svg viewBox="0 0 24 24" fill="none" stroke="#03101a" stroke-width="2.6" stroke-linecap="round"><path d="M4 18V9M9 18V4M14 18v-7M19 18V7"/></svg></i>VOLUMATH</a>
 <nav><ul><li><a href="#funzioni">Funzioni</a></li><li><a href="#lab">Laboratorio 3D</a></li><li><a href="#cockpit">Cockpit</a></li><li><a href="#viste">Viste</a></li><li><a href="#bridge">Bridge MT5</a></li><li><a href="#faq">FAQ</a></li></ul></nav>
-<a class="btn btn-p" href="#accesso">Richiedi accesso</a>
+<div class="access-nav"><a class="btn btn-p" href="#accesso-mt5">Accesso MT5</a><a class="btn btn-g" href="#accesso-futures">Accesso futures</a></div>
 </div></header>
 
 <main id="top">
@@ -148,7 +148,7 @@ footer .risk{max-width:920px;margin-top:14px;font-size:.76rem;line-height:1.55}
 <span class="tag"><b></b>Analisi volumetrica in 3D per MetaTrader 5</span>
 <h1>Leggi il mercato <span>attraverso il volume</span></h1>
 <p class="lead">VOLUMATH trasforma i dati di MetaTrader 5 in nuvole di volume tridimensionali, Volume Profile, TPO e aree di valore, riuniti in un cockpit operativo.</p>
-<div class="cta"><a class="btn btn-p" href="#accesso">Richiedi accesso <span aria-hidden="true">&#8594;</span></a><a class="btn btn-g" href="#lab">Esplora il 3D <span aria-hidden="true">&#8599;</span></a></div>
+<div class="cta"><a class="btn btn-p" href="#accesso-mt5">Accesso MT5 <span aria-hidden="true">&#8594;</span></a><a class="btn btn-g" href="#accesso-futures">Accesso futures <span aria-hidden="true">&#8594;</span></a><a class="btn btn-g" href="#lab">Esplora il 3D <span aria-hidden="true">&#8599;</span></a></div>
 <div class="chips"><span>Nuvole 3D</span><span>Volume Profile</span><span>TPO</span><span>Value Area</span><span>POC</span><span>Bridge MT5</span></div>
 </div>
 <div class="reveal">
@@ -242,12 +242,7 @@ footer .risk{max-width:920px;margin-top:14px;font-size:.76rem;line-height:1.55}
 <details class="reveal"><summary>Come posso provarla?</summary><p>Il laboratorio 3D su questa pagina &egrave; una demo interattiva. Le modalit&agrave; di accesso alla piattaforma completa saranno comunicate quando disponibili.</p></details>
 </div></section>
 
-<section id="accesso"><div class="wrap"><div class="cta-box reveal">
-<h2>Porta la tua analisi a un <span>altro livello</span></h2>
-<p class="mut" style="max-width:560px;margin:10px auto 0">Le informazioni sull'accesso alla piattaforma completa saranno disponibili prossimamente.</p>
-<p class="form-notice">Modulo dimostrativo: non invia richieste.</p><form onsubmit="return demo(event)"><input type="email" required placeholder="La tua email" aria-label="Email"><button class="btn btn-p" type="submit">Richiedi accesso</button></form>
-<p id="msg"></p>
-</div></div></section>
+<section id="accesso"><div class="wrap"><div class="sec-h"><small>SCEGLI IL TUO PERCORSO</small><h2>Due accessi, <span>due fonti dati</span></h2><p>Seleziona la versione che desideri utilizzare.</p></div><div class="access-options"><article id="accesso-mt5" class="access-card"><small>METATRADER 5</small><h3>VoluMath MT5</h3><p>La versione attuale utilizza i dati ricevuti tramite il bridge MetaTrader 5.</p><p class="access-note">Accesso clienti e licenze in preparazione.</p></article><article id="accesso-futures" class="access-card"><small>FUTURES</small><h3>VoluMath Futures</h3><p>Un percorso dedicato ai dati futures, con collegamento al fornitore da definire.</p><p class="access-note">In preparazione: connessione e accesso clienti non ancora attivi.</p></article></div></div></section>
 </main>
 
 <footer><div class="wrap">
